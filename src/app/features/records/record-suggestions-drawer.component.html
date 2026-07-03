@@ -1,0 +1,151 @@
+@if (visible()) {
+  <div class="suggestion-drawer-backdrop" (click)="close.emit()"></div>
+  <div class="suggestion-drawer">
+    <div class="suggestion-drawer-header">
+      <div class="suggestion-heading">
+        <span class="suggestion-heading-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>
+            <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/>
+          </svg>
+        </span>
+        <div>
+          <h3>Record Suggestions</h3>
+          <p>Suggestions are generated from recurring translation patterns.</p>
+        </div>
+      </div>
+      <div class="suggestion-header-actions">
+        <button class="suggestion-generate-btn btn-primary" (click)="generateSuggestions()">
+          <span>Generate Now</span>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2l1.6 5.4L19 9l-5.4 1.6L12 16l-1.6-5.4L5 9l5.4-1.6L12 2Z"/>
+            <path d="M18 14l.9 3.1L22 18l-3.1.9L18 22l-.9-3.1L14 18l3.1-.9L18 14Z"/>
+          </svg>
+        </button>
+        <button class="suggestion-close-btn" (click)="close.emit()" title="Close" aria-label="Close suggestions drawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="suggestion-drawer-body">
+      @if (suggestionsLoading()) {
+        <div class="suggestion-loading">
+          <svg class="spinner" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          <span>Loading suggestions...</span>
+        </div>
+      } @else if (suggestions().length === 0) {
+        <div class="suggestion-empty">
+          <div class="suggestion-empty-visual" aria-hidden="true">
+            <svg class="suggestion-sparkle suggestion-sparkle--one" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z"/>
+            </svg>
+            <svg class="suggestion-sparkle suggestion-sparkle--two" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3l1.4 4.6L18 9l-4.6 1.4L12 15l-1.4-4.6L6 9l4.6-1.4L12 3Z"/>
+            </svg>
+            <svg class="suggestion-sparkle suggestion-sparkle--three" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3l1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2L12 3Z"/>
+            </svg>
+            <svg class="suggestion-empty-document" viewBox="0 0 72 88" fill="none">
+              <path class="suggestion-document-page" d="M13 7h32l14 14v60H13V7Z"/>
+              <path class="suggestion-document-fold" d="M45 7v16h14"/>
+              <path class="suggestion-document-line" d="M27 43h17"/>
+              <path class="suggestion-document-line" d="M27 54h28"/>
+              <path class="suggestion-document-line" d="M27 65h28"/>
+            </svg>
+          </div>
+          <p class="suggestion-empty-title">No pending suggestions.</p>
+          <p class="suggestion-empty-copy">Suggestions are generated from recurring translation patterns.</p>
+        </div>
+      } @else {
+        @for (sug of suggestions(); track sug.id) {
+          <div class="suggestion-card">
+            <!-- Origin badge -->
+            <div class="suggestion-origin-row">
+              @switch (sug.origin) {
+                @case ('STATISTICAL') { <span class="origin-badge origin-statistical">Pattern</span> }
+                @case ('LLM_EXTRACTED') { <span class="origin-badge origin-llm">AI Discovered</span> }
+                @case ('GLOSSARY_EVOLUTION') { <span class="origin-badge origin-evolution">Evolution</span> }
+                @case ('SENTENCE_CLUSTER') { <span class="origin-badge origin-cluster">Similar Sentence</span> }
+                @default { <span class="origin-badge origin-statistical">Suggestion</span> }
+              }
+              @if (sug.necessityScore && sug.necessityScore > 0.7) {
+                <span class="necessity-badge">High Priority</span>
+              }
+            </div>
+
+            <!-- Source → Target -->
+            <div class="suggestion-texts">
+              <span class="suggestion-source">{{ sug.sourceTerm }}</span>
+              <span class="suggestion-arrow">→</span>
+              <span class="suggestion-target">{{ sug.targetTerm }}</span>
+            </div>
+
+            <!-- Context info -->
+            @if (sug.contextHint || sug.suggestedContext) {
+              <div class="suggestion-context">
+                @if (sug.suggestedContext) {
+                  <div class="context-tags">
+                    @for (entry of objectEntries(sug.suggestedContext); track entry[0]) {
+                      <span class="context-tag">{{ entry[0] }}: {{ entry[1] }}</span>
+                    }
+                  </div>
+                }
+                @if (sug.contextHint) {
+                  <p class="context-hint">{{ sug.contextHint }}</p>
+                }
+              </div>
+            }
+
+            <!-- Snippet -->
+            @if (sug.snippet) {
+              <div class="suggestion-snippet">
+                <span class="snippet-label">Example:</span>
+                <span class="snippet-text">"{{ truncateSnippet(sug.snippet) }}"</span>
+              </div>
+            }
+
+            <!-- Reason -->
+            @if (sug.reason) {
+              <p class="suggestion-reason">{{ sug.reason }}</p>
+            }
+
+            <!-- Meta -->
+            <div class="suggestion-meta">
+              @if (sug.granularity) {
+                <span class="suggestion-granularity">{{ sug.granularity }}</span>
+              }
+              <span class="suggestion-count">{{ sug.occurrenceCount }}x seen</span>
+              @if (sug.relatedTerms.length > 0) {
+                <span class="suggestion-related">+ {{ sug.relatedTerms.length }} related</span>
+              }
+              @if (sug.synonyms && sug.synonyms.length > 0) {
+                <span class="suggestion-synonyms">Synonyms: {{ sug.synonyms.slice(0, 3).join(', ') }}</span>
+              }
+            </div>
+
+            <!-- Actions -->
+            <div class="suggestion-actions">
+              <button class="btn-text btn-sm" (click)="dismissSuggestion(sug)">Dismiss</button>
+              <button class="btn-primary btn-sm" (click)="acceptSuggestion(sug)">Accept</button>
+            </div>
+          </div>
+        }
+      }
+    </div>
+    @if (!suggestionsLoading() && suggestions().length === 0) {
+      <div class="suggestion-tip">
+        <span class="suggestion-tip-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8"/>
+            <path d="M12 16v-4"/>
+            <path d="M12 8h.01"/>
+          </svg>
+        </span>
+        <div>
+          <p class="suggestion-tip-title">Tip</p>
+          <p class="suggestion-tip-copy">Generate suggestions to review potential improvements based on your translation history.</p>
+        </div>
+      </div>
+    }
+  </div>
+}

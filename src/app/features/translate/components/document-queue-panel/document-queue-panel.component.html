@@ -1,0 +1,142 @@
+<!-- Document Upload/Queue Zone -->
+<div class="doc-zone"
+     [class.dragging]="isDraggingFile"
+     (dragover)="onDragOver($event)"
+     (dragleave)="onDragLeave($event)"
+     (drop)="onFileDrop($event)">
+
+  <input type="file" #documentFileInput accept=".txt,.docx,.pdf,.pptx"
+         (change)="onFileSelect($event)" style="display: none" multiple />
+
+  @if (queueService.documentQueue().length === 0) {
+    <!-- Empty State -->
+    <div class="doc-zone-empty" (click)="documentFileInput.click()">
+      <div class="doc-zone-empty-icon">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <h3>Drop your documents here</h3>
+      <p>or click to browse</p>
+      <div class="dropzone-formats">
+        <span class="format-badge">.txt</span>
+        <span class="format-badge">.docx</span>
+        <span class="format-badge">.pdf</span>
+        <span class="format-badge">.pptx</span>
+      </div>
+      <p style="font-family: var(--font-ui); font-size: var(--text-xs); color: var(--muted); margin: 0;">Max 5MB per file</p>
+    </div>
+  } @else {
+    <!-- Queue Rows -->
+    <div class="doc-queue-list">
+      @for (doc of queueService.documentQueue(); track doc.id) {
+        <div class="doc-queue-row"
+             [class.processing]="doc.status === 'processing'"
+             [class.complete]="doc.status === 'complete'"
+             [class.error]="doc.status === 'error'"
+             [class.pending]="doc.status === 'pending'">
+
+          <!-- Left: Status Indicator -->
+          <div class="doc-row-status-icon">
+            @if (doc.status === 'processing') {
+              <div class="progress-ring-sm">
+                <svg width="24" height="24" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" fill="none" stroke="var(--border-light)" stroke-width="2"/>
+                  <circle cx="12" cy="12" r="10" fill="none" stroke="var(--copper)" stroke-width="2"
+                    stroke-linecap="round"
+                    [attr.stroke-dasharray]="62.83"
+                    [attr.stroke-dashoffset]="62.83 - (62.83 * doc.progress / 100)"
+                    transform="rotate(-90 12 12)"/>
+                </svg>
+              </div>
+            } @else if (doc.status === 'complete') {
+              <svg class="status-icon-check" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            } @else if (doc.status === 'error') {
+              <svg class="status-icon-error" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            } @else {
+              <span class="pending-dot"></span>
+            }
+          </div>
+
+          <!-- File Type Icon -->
+          <div class="doc-row-type-icon">
+            <app-file-icon [extension]="getFileExtension(doc.name)" [size]="18"></app-file-icon>
+          </div>
+
+          <!-- File Info -->
+          <div class="doc-row-info">
+            <span class="doc-row-name">{{ doc.name }}</span>
+            <span class="doc-row-meta">
+              {{ formatFileSize(doc.size) }}
+              <span class="doc-row-sep">·</span>
+              <span class="format-badge-sm">{{ getFileExtension(doc.name).toUpperCase() }}</span>
+              @if (doc.wordCount !== undefined) {
+                <span class="doc-row-sep">·</span>
+                <span class="doc-row-words">{{ doc.wordCount | number }} words</span>
+              } @else {
+                <span class="doc-row-sep">·</span>
+                <span class="doc-row-words counting">counting...</span>
+              }
+            </span>
+          </div>
+
+          <!-- Right: Context-dependent Actions -->
+          <div class="doc-row-actions">
+            @if (doc.status === 'processing') {
+              <span class="status-progress">{{ doc.progress }}%</span>
+            }
+            @if (doc.status === 'complete') {
+              <button class="doc-row-review-btn" (click)="submitForReview(doc)">
+                Submit for Review
+              </button>
+              <button class="queue-action-btn download" title="Download" (click)="downloadDocument(doc)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </button>
+            }
+            @if (doc.status === 'error') {
+              <button class="doc-row-retry-btn" (click)="retryDocument(doc)">
+                Retry
+              </button>
+            }
+            <button class="queue-action-btn remove" title="Remove" (click)="removeDocument(doc)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Queue Summary -->
+    <div class="doc-queue-summary">
+      <span>{{ queueService.documentQueue().length }} {{ queueService.documentQueue().length === 1 ? 'document' : 'documents' }}</span>
+      @if (queueService.totalDocumentWords() > 0) {
+        <span class="doc-row-sep">·</span>
+        <span>{{ queueService.totalDocumentWords() | number }} words total</span>
+      }
+    </div>
+
+    <!-- Drop more hint -->
+    <div class="doc-zone-drop-hint" (click)="documentFileInput.click()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <span>Drop more files or click to browse</span>
+    </div>
+  }
+</div>

@@ -1,0 +1,1116 @@
+/* STASSY App — Brand Book v1.0 Design System
+   "Color should disappear so intelligence can appear."
+   "We don't move things. We move meaning." */
+
+/* =========================================================
+   Typography & Fonts — Brand: Recoleta (display) + Inter (UI)
+   ========================================================= */
+
+@import url('https://api.fontshare.com/v2/css?f[]=recoleta@300,400,500,600,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+    /* =====================================================
+       BRAND CORE PALETTE (Brand Book — Color System)
+       ===================================================== */
+
+    /* Core Palette — White Glass System */
+    --white-glass: #FFFFFF;        /* Primary background. Clarity and focus. */
+    --app-background: linear-gradient(90deg, #efeae3 0%, #f0ebe4 100%);
+    --glass-surface-solid: #F6F7F9; /* Elevated surfaces. Depth with softness. */
+    --stone-color: #E9ECEF;        /* Subtle separation. Structure and balance. */
+    --ink: #30343a;                /* Primary text. Depth and precision. */
+    --graphite: #30343a;           /* Secondary text. Hierarchy support. */
+
+    /* Accent — the ONLY accent */
+    --copper: #B87333;             /* Copper 400. Intelligence signal. */
+
+    /* Copper Scale (Brand 50–800) */
+    --copper-50:  #F7EFE7;
+    --copper-100: #ECDCCD;
+    --copper-200: #D9B79A;
+    --copper-300: #C98F63;
+    --copper-400: #B87333;
+    --copper-500: #9A5F27;
+    --copper-600: #7A471C;
+    --copper-700: #5C3213;
+    --copper-800: #3E220D;
+
+    /* Compatibility aliases (old code still references these) */
+    --copper-light: var(--copper-300);
+    --copper-dark:  var(--copper-500);
+    --copper-text:  var(--copper-500);
+    --copper-25:    #FBF7F1;
+
+    /* Semantic Neutrals N-0 → N-8 (Brand) */
+    --n-0: #FFFFFF;
+    --n-1: #FAFAFB;
+    --n-2: #F1F2F4;
+    --n-3: #E6E8EB;
+    --n-4: #D0D3D8;
+    --n-5: #A1A6AD;
+    --n-6: #6B7078;
+    --n-7: #3F444B;
+    --n-8: #1C1F23;
+
+    /* =====================================================
+       TEXT COLOR ROLES (Brand Book)
+       ===================================================== */
+    --charcoal: var(--ink);        /* Primary text */
+    --stone:    var(--graphite);   /* Secondary text */
+    --muted:    var(--n-6);        /* Tertiary / muted */
+
+    /* =====================================================
+       SHARED APP CONTROL ROLES
+       ===================================================== */
+    --text-primary: #30343a;
+    --text-secondary: #6b7078;
+    --text-normal: #686d78;
+    --control-size: 2.75rem;
+    --control-size-sm: 2.5rem;
+    --control-font: 12px;
+    --doc-control-font: 12px;
+    --record-control-font: 12px;
+    --control-icon-size: 1.2rem;
+    --control-icon-small: 1rem;
+    --control-border: var(--glass-surface-border);
+    --control-bg: rgba(255, 255, 255, 0.72);
+    --control-bg-hover: rgba(255, 255, 255, 0.9);
+    --control-shadow-inset: 0 1px 0 rgba(255, 255, 255, 0.58) inset;
+    --control-focus-ring: 0 0 0 3px rgba(184, 115, 51, 0.12);
+    --control-active-bg: rgba(184, 115, 51, 0.1);
+
+    /* =====================================================
+       WARM-* ALIASES (legacy — now mapped to Brand neutrals)
+       ===================================================== */
+    --warm-50:  var(--n-1);        /* App background (Brand: near-white) */
+    --warm-100: var(--n-2);
+    --warm-200: var(--n-3);
+    --warm-300: var(--n-4);
+    --white:    var(--white-glass);
+
+    /* Compat slate aliases (now neutrals) */
+    --slate-50:  var(--n-1);
+    --slate-100: var(--n-2);
+    --slate-200: var(--n-3);
+    --slate-300: var(--n-4);
+    --slate-400: var(--n-5);
+    --slate-500: var(--n-6);
+    --slate-600: var(--n-7);
+    --slate-700: var(--n-8);
+
+    /* =====================================================
+       GRADIENTS — copper-only, used sparingly
+       ===================================================== */
+    --gradient-copper: linear-gradient(135deg, var(--copper-300), var(--copper-400), var(--copper-500));
+    /* No ambient surface glow — Brand: "Color should disappear" */
+    --gradient-surface-glow: none;
+
+    /* =====================================================
+       GLASS SURFACES — Brand-Book Glass Layer
+       ===================================================== */
+    --glass-surface:  rgba(246, 247, 249, 0.62);  /* Glass Surface alpha */
+    --glass-elevated: rgba(255, 255, 255, 0.86);  /* White Glass alpha */
+    --glass-floating: rgba(255, 255, 255, 0.94);
+    --glass-surface-border: rgba(11, 13, 16, 0.06);
+    --glass-blur-sm: 12px;
+    --glass-blur-md: 20px;
+
+    /* =====================================================
+       SHADOWS — Ink-based, very soft (Brand: subtle by default)
+       ===================================================== */
+    --shadow-xs: 0 1px 2px rgba(11, 13, 16, 0.04);
+    --shadow-sm: 0 1px 3px rgba(11, 13, 16, 0.05), 0 1px 2px rgba(11, 13, 16, 0.03);
+    --shadow-md: 0 4px 12px rgba(11, 13, 16, 0.06), 0 2px 4px rgba(11, 13, 16, 0.03);
+    --shadow-lg: 0 12px 36px rgba(11, 13, 16, 0.08), 0 4px 12px rgba(11, 13, 16, 0.04);
+    --shadow-glow: 0 0 24px rgba(184, 115, 51, 0.16);
+
+    /* =====================================================
+       TYPOGRAPHY — Brand: Recoleta + Inter
+       ===================================================== */
+    --font-editorial: 'Recoleta', 'Cormorant Garamond', Georgia, serif;
+    --font-display:   'Recoleta', 'Inter', system-ui, sans-serif;
+    --font-body:      'Inter', system-ui, sans-serif;
+    --font-ui:        'Inter', system-ui, sans-serif;
+
+    /* Brand Type Scale (rem-based on 16px root) */
+    --text-caption: 0.75rem;   /* 12 / 16 0.02em */
+    --text-body:    1rem;      /* 16 / 24 0em */
+    --text-h4:      1.25rem;   /* 20 / 28 0em — Inter SemiBold */
+    --text-h3:      1.75rem;   /* 28 / 36 -0.01em — Recoleta Medium */
+    --text-h2:      2.25rem;   /* 36 / 44 -0.01em — Recoleta Medium */
+    --text-h1:      3.5rem;    /* 56 / 64 -0.01em — Recoleta SemiBold */
+
+    /* Legacy aliases (kept for compatibility) */
+    --text-xs:   0.6875rem;
+    --text-sm:   0.8125rem;
+    --text-base: 0.9375rem;
+    --text-lg:   1.125rem;
+    --text-xl:   1.375rem;
+    --text-2xl:  var(--text-h3);
+    --text-3xl:  var(--text-h2);
+    --text-4xl:  var(--text-h1);
+
+    /* =====================================================
+       SPACING SCALE
+       ===================================================== */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-8: 3rem;
+    --space-10: 4rem;
+    --space-12: 5rem;
+
+    /* =====================================================
+       MOTION SYSTEM — STASSY Motion Patterns (Brand Book p.09)
+       "We don't move things. We move meaning."
+       ===================================================== */
+    --motion-detection:  240ms;
+    --motion-decision:   280ms;
+    --motion-context:    300ms;
+    --motion-connection: 320ms;
+    --motion-record:     360ms;
+    --motion-calm:       400ms;
+
+    --ease-detection:  cubic-bezier(0.22, 1, 0.36, 1);   /* ease-out soft */
+    --ease-decision:   cubic-bezier(0.22, 1, 0.36, 1);   /* ease-out */
+    --ease-context:    cubic-bezier(0.45, 0, 0.25, 1);   /* ease-in-out calm */
+    --ease-connection: cubic-bezier(0.45, 0, 0.25, 1);
+    --ease-record:     cubic-bezier(0.45, 0, 0.25, 1);
+    --ease-calm:       cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Legacy durations (now mapped to brand patterns) */
+    --duration-fast: var(--motion-detection);
+    --duration-base: var(--motion-context);
+    --duration-slow: var(--motion-calm);
+    --ease-out: var(--ease-detection);
+
+    /* =====================================================
+       BORDERS — Ink-based subtle
+       ===================================================== */
+    --border-subtle: rgba(11, 13, 16, 0.06);
+    --border-light:  rgba(11, 13, 16, 0.10);
+    --border-medium: rgba(11, 13, 16, 0.14);
+    --border:        rgba(11, 13, 16, 0.12);
+
+    /* =====================================================
+       SEMANTIC STATUS — Brand p.11/p.12 uses sage-green for
+       "Low risk" status dots, copper for action/intelligence.
+       ===================================================== */
+    /* Success = brand sage green (Low risk dot only) */
+    --status-success:       #5E8C6A;
+    --status-success-light: #7BA086;
+    --status-success-bg:    rgba(94, 140, 106, 0.10);
+
+    /* Error: terracotta (necessary distinct signal) */
+    --status-error:       #C45B47;
+    --status-error-light: #D47565;
+    --status-error-bg:    rgba(196, 91, 71, 0.06);
+
+    /* Warning: dimmed copper signal */
+    --status-warning:       var(--copper-500);
+    --status-warning-light: var(--copper-400);
+    --status-warning-bg:    var(--copper-50);
+
+    /* Info: neutral graphite, not another color */
+    --status-info:       var(--graphite);
+    --status-info-light: var(--n-6);
+    --status-info-bg:    var(--n-2);
+
+    /* Neutral */
+    --status-neutral: var(--n-6);
+    --status-neutral-bg: var(--n-2);
+
+    /* Activity colours collapsed to copper + neutrals */
+    --activity-blue:   var(--n-6);
+    --activity-purple: var(--n-7);
+    --activity-teal:   var(--copper-500);
+    --activity-amber:  var(--copper-400);
+    --activity-rose:   var(--copper-300);
+}
+
+/* =========================================================
+   Reset & Base
+   ========================================================= */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+    height: 100%;
+    overflow: hidden;
+}
+
+body {
+    font-family: var(--font-ui);
+    font-size: var(--text-base);
+    color: var(--ink);
+    background: var(--app-background);
+    background-color: #efeae3;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* =========================================================
+   Editorial Typography
+   ========================================================= */
+
+.font-editorial {
+    font-family: var(--font-editorial);
+    font-feature-settings: "liga", "kern";
+}
+
+.font-display {
+    font-family: var(--font-display);
+}
+
+.font-body {
+    font-family: var(--font-body);
+}
+
+.font-ui {
+    font-family: var(--font-ui);
+}
+
+/* Editorial Body — Brand H2 (Recoleta Medium 36/44 -0.01em) */
+.text-editorial {
+    font-family: var(--font-editorial);
+    font-weight: 500;
+    font-size: var(--text-h2);
+    line-height: 1.22;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+}
+
+.text-editorial em,
+.text-editorial .italic,
+.text-editorial .accent {
+    color: var(--copper);
+    font-style: italic;
+}
+
+/* Editorial Section Label */
+.label-editorial {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--copper);
+}
+
+/* Section Number */
+.section-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--copper);
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--copper);
+}
+
+/* Page Title — Brand H1 (Recoleta SemiBold 56/64 -0.01em) */
+.page-title {
+    font-family: var(--font-editorial);
+    font-size: var(--text-h1);
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.14;
+    letter-spacing: -0.01em;
+}
+
+.page-title em,
+.page-title .italic {
+    font-style: italic;
+    color: var(--copper);
+}
+
+/* Page Subtitle */
+.page-subtitle {
+    font-family: var(--font-body);
+    font-size: var(--text-lg);
+    color: var(--stone);
+    line-height: 1.6;
+}
+
+/* =========================================================
+   Layout Utilities
+   ========================================================= */
+
+.min-h-screen {
+    min-height: 100vh;
+}
+
+.flex {
+    display: flex;
+}
+
+.flex-col {
+    flex-direction: column;
+}
+
+.flex-1 {
+    flex: 1 1 0%;
+}
+
+.items-center {
+    align-items: center;
+}
+
+.items-start {
+    align-items: flex-start;
+}
+
+.justify-center {
+    justify-content: center;
+}
+
+.justify-between {
+    justify-content: space-between;
+}
+
+.gap-1 {
+    gap: var(--space-1);
+}
+
+.gap-2 {
+    gap: var(--space-2);
+}
+
+.gap-3 {
+    gap: var(--space-3);
+}
+
+.gap-4 {
+    gap: var(--space-4);
+}
+
+.gap-5 {
+    gap: var(--space-5);
+}
+
+.gap-6 {
+    gap: var(--space-6);
+}
+
+.gap-8 {
+    gap: var(--space-8);
+}
+
+.grid {
+    display: grid;
+}
+
+.grid-cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.sticky {
+    position: sticky;
+}
+
+.top-0 {
+    top: 0;
+}
+
+.relative {
+    position: relative;
+}
+
+.absolute {
+    position: absolute;
+}
+
+.inset-0 {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+/* Padding */
+.p-4 {
+    padding: var(--space-4);
+}
+
+.p-5 {
+    padding: var(--space-5);
+}
+
+.p-6 {
+    padding: var(--space-6);
+}
+
+.p-8 {
+    padding: var(--space-8);
+}
+
+.px-4 {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+}
+
+.px-5 {
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
+}
+
+.px-6 {
+    padding-left: var(--space-6);
+    padding-right: var(--space-6);
+}
+
+.px-8 {
+    padding-left: var(--space-8);
+    padding-right: var(--space-8);
+}
+
+.py-3 {
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+}
+
+.py-4 {
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-4);
+}
+
+.py-5 {
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-5);
+}
+
+.pt-4 {
+    padding-top: var(--space-4);
+}
+
+.pt-6 {
+    padding-top: var(--space-6);
+}
+
+.pb-4 {
+    padding-bottom: var(--space-4);
+}
+
+/* Margin */
+.mb-1 {
+    margin-bottom: var(--space-1);
+}
+
+.mb-2 {
+    margin-bottom: var(--space-2);
+}
+
+.mb-3 {
+    margin-bottom: var(--space-3);
+}
+
+.mb-4 {
+    margin-bottom: var(--space-4);
+}
+
+.mb-5 {
+    margin-bottom: var(--space-5);
+}
+
+.mb-6 {
+    margin-bottom: var(--space-6);
+}
+
+.mb-8 {
+    margin-bottom: var(--space-8);
+}
+
+.mt-4 {
+    margin-top: var(--space-4);
+}
+
+.mt-6 {
+    margin-top: var(--space-6);
+}
+
+.mt-8 {
+    margin-top: var(--space-8);
+}
+
+/* Sizing */
+.w-full {
+    width: 100%;
+}
+
+.h-screen {
+    height: 100vh;
+}
+
+.max-w-4xl {
+    max-width: 56rem;
+}
+
+.max-w-5xl {
+    max-width: 64rem;
+}
+
+.max-w-6xl {
+    max-width: 72rem;
+}
+
+.mx-auto {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+.shrink-0 {
+    flex-shrink: 0;
+}
+
+/* =========================================================
+   Premium Components
+   ========================================================= */
+
+/* Premium Card */
+.card-premium {
+    background: var(--white);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    padding: var(--space-6);
+    box-shadow: 0 1px 3px rgba(26, 21, 18, 0.02),
+        0 8px 32px rgba(26, 21, 18, 0.04);
+    transition: box-shadow var(--duration-base) var(--ease-out),
+        transform var(--duration-base) var(--ease-out);
+}
+
+.card-premium:hover {
+    box-shadow: 0 4px 12px rgba(26, 21, 18, 0.06),
+        0 16px 48px rgba(26, 21, 18, 0.08);
+}
+
+/* Warm Card */
+.card-warm {
+    background: var(--warm-50);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    padding: var(--space-6);
+}
+
+/* Editorial Divider */
+.divider-editorial {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-light) 20%, var(--border-light) 80%, transparent);
+}
+
+/* Copper Accent Line */
+.accent-line {
+    width: 3rem;
+    height: 2px;
+    background: linear-gradient(90deg, var(--copper-dark), var(--copper), var(--copper-light));
+}
+
+.accent-line-vertical {
+    width: 2px;
+    height: 100%;
+    background: linear-gradient(180deg, transparent, var(--copper) 20%, var(--copper) 80%, transparent);
+}
+
+/* =========================================================
+   App Form Controls
+   ========================================================= */
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]) {
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   Premium Buttons
+   ========================================================= */
+
+.btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    font-family: var(--font-ui);
+    font-size: var(--doc-control-font, var(--record-control-font, var(--control-font)));
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, var(--copper, #B87333), var(--copper-500, #9A5F27));
+    box-shadow: 0 12px 28px -18px rgba(154, 95, 39, 0.8);
+    border: none;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: all var(--duration-fast);
+}
+
+.btn-primary,
+.btn-primary span,
+.btn-primary svg {
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+}
+
+.btn-primary svg {
+    stroke: currentColor;
+}
+
+.btn-primary:hover {
+    box-shadow: 0 16px 32px -18px rgba(154, 95, 39, 0.9);
+}
+
+.btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    font-family: var(--font-ui);
+    font-size: var(--doc-control-font, var(--record-control-font, var(--control-font)));
+    font-weight: 700;
+    color: #6b7078;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--glass-surface-border);
+    border-radius: 9999px;
+    cursor: pointer;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.58) inset;
+    transition: all var(--duration-fast);
+}
+
+.btn-secondary:hover {
+    border-color: var(--glass-surface-border);
+    color: #6b7078;
+    background: rgba(255, 255, 255, 0.72);
+}
+
+/* Back / Navigation Link */
+.btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--stone);
+    background: transparent;
+    border: 1px solid var(--border-light);
+    border-radius: 9999px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all var(--duration-base) var(--ease-out);
+}
+
+.btn-back:hover {
+    color: var(--copper);
+    border-color: var(--copper);
+    background: rgba(184, 115, 51, 0.04);
+}
+
+.btn-back:active {
+    transform: scale(0.98);
+}
+
+.btn-back svg {
+    transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.btn-back:hover svg {
+    transform: translateX(-2px);
+}
+
+/* =========================================================
+   Premium Inputs
+   ========================================================= */
+
+.input-premium {
+    width: 100%;
+    min-height: var(--control-size);
+    padding: 0.5rem 1rem;
+    font-family: var(--font-body);
+    font-size: var(--control-font);
+    font-weight: 600;
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.45);
+    border: 1px solid var(--control-border);
+    border-radius: 100px;
+    resize: none;
+    transition: background-color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
+}
+
+.input-premium:focus {
+    outline: none;
+    background: var(--white);
+    border-color: var(--copper);
+    box-shadow: 0 0 0 4px rgba(184, 115, 51, 0.1);
+}
+
+.input-premium::placeholder {
+    color: rgba(107, 112, 120, 0.68);
+    font-style: normal;
+    font-weight: 600;
+}
+
+textarea.input-premium {
+    min-height: 84px;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+    border-radius: 16px;
+}
+
+/* =========================================================
+   Transitions & Animations
+   ========================================================= */
+
+.transition-all {
+    transition: all var(--duration-base) var(--ease-out);
+}
+
+.transition-colors {
+    transition: color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out);
+}
+
+/* =========================================================
+   STASSY MOTION PATTERNS — Brand Book p.09
+   "We don't move things. We move meaning."
+   ========================================================= */
+
+/* 01 — Detection (240ms ease-out): Scan → Signal → Focus → Highlight */
+@keyframes motion-detection {
+    0%   { opacity: 0; transform: translateY(4px); filter: blur(2px); }
+    40%  { opacity: 0.6; filter: blur(0); }
+    100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* 02 — Context Attach (300ms ease-in-out): Select → Identify → Relate → Attach */
+@keyframes motion-context {
+    0%   { opacity: 0; transform: translateX(-6px); }
+    60%  { opacity: 0.9; }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+/* 03 — Connection Grow (320ms ease-in-out): Start → Path → Grow → Set */
+@keyframes motion-connection-draw {
+    from { stroke-dashoffset: var(--dash-length, 200); }
+    to   { stroke-dashoffset: 0; }
+}
+
+/* 04 — Decision Settle (280ms ease-out): Options → Elevate → Build Confidence → Lock */
+@keyframes motion-decision {
+    0%   { transform: translateY(0); box-shadow: var(--shadow-sm); }
+    50%  { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    100% { transform: translateY(0); box-shadow: var(--shadow-sm); }
+}
+
+/* 05 — Record Learn (360ms ease-in-out): Capture → Compress → Move → Stored */
+@keyframes motion-record {
+    0%   { opacity: 0; transform: scale(0.97) translateY(4px); }
+    50%  { opacity: 0.85; }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* 06 — System Calm (400ms ease-out): Active → Settle → Clear → Calm */
+@keyframes motion-calm {
+    0%   { opacity: 0; }
+    100% { opacity: 1; }
+}
+
+/* Utility classes */
+.animate-fade-in        { animation: motion-detection var(--motion-detection) var(--ease-detection) forwards; }
+.animate-context-attach { animation: motion-context   var(--motion-context)   var(--ease-context)   forwards; }
+.animate-decision       { animation: motion-decision  var(--motion-decision)  var(--ease-decision)  forwards; }
+.animate-record-learn   { animation: motion-record    var(--motion-record)    var(--ease-record)    forwards; }
+.animate-system-calm    { animation: motion-calm      var(--motion-calm)      var(--ease-calm)      forwards; }
+
+/* Legacy aliases */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Staggered children */
+.stagger-children>*:nth-child(1) {
+    animation-delay: 0ms;
+}
+
+.stagger-children>*:nth-child(2) {
+    animation-delay: 50ms;
+}
+
+.stagger-children>*:nth-child(3) {
+    animation-delay: 100ms;
+}
+
+.stagger-children>*:nth-child(4) {
+    animation-delay: 150ms;
+}
+
+.stagger-children>*:nth-child(5) {
+    animation-delay: 200ms;
+}
+
+/* =========================================================
+   Hover States
+   ========================================================= */
+
+.hover\:bg-warm-100:hover {
+    background-color: var(--warm-100);
+}
+
+.hover\:text-copper:hover {
+    color: var(--copper);
+}
+
+.hover\:border-copper:hover {
+    border-color: var(--copper);
+}
+
+/* =========================================================
+   Selection & Scrollbar
+   ========================================================= */
+
+::selection {
+    background-color: var(--copper);
+    color: var(--white);
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--warm-100);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--warm-300);
+    border-radius: 4px;
+    transition: background var(--duration-fast);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--copper);
+}
+
+/* =========================================================
+   Focus States
+   ========================================================= */
+
+:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+/* =========================================================
+   Global Animation Keyframes
+   ========================================================= */
+
+/* Calm replacements — brand says: motion communicates meaning, not movement.
+   All keyframes below capped at 8px translate, no scale-bounce. */
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateX(-6px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dropdownReveal {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Chip select — Decision Settle in miniature (no bounce) */
+@keyframes chipSelect {
+    0%   { box-shadow: 0 0 0 0 rgba(184, 115, 51, 0); }
+    50%  { box-shadow: 0 0 0 6px rgba(184, 115, 51, 0.16); }
+    100% { box-shadow: 0 0 0 0 rgba(184, 115, 51, 0); }
+}
+
+/* Global Animation Utility Classes — mapped to Brand motion patterns */
+.animate-slide-up {
+    opacity: 0;
+    animation: slideUp var(--motion-context) var(--ease-context) forwards;
+    animation-delay: calc(var(--delay, 0) * 100ms);
+}
+
+.animate-scale-in {
+    opacity: 0;
+    animation: scaleIn var(--motion-detection) var(--ease-detection) forwards;
+    animation-delay: calc(var(--delay, 0) * 100ms + 150ms);
+}
+
+.animate-fade-slide {
+    opacity: 0;
+    animation: fadeSlideIn var(--motion-context) var(--ease-context) forwards;
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+    .animate-slide-up,
+    .animate-scale-in,
+    .animate-fade-slide,
+    [class*="animation-"] {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+
+/* =========================================================
+   Global Modal Styles
+   ========================================================= */
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: transparent;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    animation: modalFadeIn 0.2s ease;
+}
+
+.modal {
+    background: var(--white);
+    border-radius: 1rem;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+    animation: modalSlideUp 0.3s var(--ease-out);
+    border: 1px solid var(--border-subtle);
+}
+
+.modal-sm {
+    max-width: 400px;
+}
+
+.modal-lg {
+    max-width: 560px;
+}
+
+.modal-assignment {
+    max-width: 680px;
+    width: 90vw;
+}
+
+@keyframes modalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes modalSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-5) var(--space-6);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-title {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 400;
+    color: var(--charcoal);
+}
+
+.modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    border: 1px solid rgba(26, 21, 18, 0.09);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.72);
+    color: #1f232b;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(31, 26, 20, 0.06);
+    transition: background-color var(--duration-fast, 150ms) ease, border-color var(--duration-fast, 150ms) ease, transform var(--duration-fast, 150ms) ease;
+}
+
+.modal-close svg {
+    width: 22px;
+    height: 22px;
+}
+
+.modal-close:hover {
+    background: var(--white, #fff);
+    border-color: rgba(26, 21, 18, 0.16);
+    transform: translateY(-1px);
+}
+
+.modal-body {
+    padding: var(--space-5) var(--space-6);
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-6);
+    border-top: 1px solid var(--border-subtle);
+    background: var(--warm-50);
+    border-radius: 0 0 1rem 1rem;
+}

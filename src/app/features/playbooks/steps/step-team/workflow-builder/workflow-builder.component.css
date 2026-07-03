@@ -1,0 +1,1113 @@
+/* ================================================================
+   Workflow Builder — Review Pipeline (Sidebar-Free, Click-Based)
+   Copper + white editorial vibe. No CDK DragDrop — all interactions
+   via inline "+" buttons and reviewer picker popover.
+   ================================================================ */
+
+:host {
+    display: block;
+}
+
+/* ================================================================
+   Main Layout: Full-Width Canvas (no sidebar)
+   ================================================================ */
+
+.workflow-builder {
+    min-height: 200px;
+}
+
+/* ================================================================
+   CANVAS — Pipeline Flow
+   ================================================================ */
+
+.wb-canvas {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: var(--space-5) var(--space-4);
+    background: var(--white);
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    min-height: 200px;
+}
+
+/* Allow dropdown menus to extend beyond canvas bounds */
+.wb-canvas--menu-open {
+    overflow: visible;
+}
+
+.pipeline-flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    min-height: 120px;
+    padding: var(--space-4) var(--space-2);
+}
+
+/* --- Terminal Nodes --- */
+
+.terminal-node {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-radius: 9999px;
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.terminal-node--draft {
+    background: var(--warm-100);
+    color: var(--stone);
+    border: 1px solid var(--border-subtle);
+}
+
+.terminal-node--approved {
+    background: rgba(34, 197, 94, 0.08);
+    color: #16a34a;
+    border: 1px solid rgba(34, 197, 94, 0.15);
+}
+
+/* ================================================================
+   Pipeline Connectors (arrow line + "+" add button)
+   ================================================================ */
+
+.pipeline-connector {
+    flex-shrink: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    height: 48px;
+    cursor: default;
+}
+
+.connector-line {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--warm-200);
+    transform: translateY(-50%);
+}
+
+/* Arrowhead at end of connector line */
+.connector-line::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 4px solid transparent;
+    border-left: 6px solid var(--warm-300);
+}
+
+/* Always-visible "+" button centered on connector */
+.connector-add-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: 1.5px dashed var(--warm-300);
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--warm-300);
+    cursor: pointer;
+    transition: border-color var(--duration-fast) ease, border-style var(--duration-fast) ease, color var(--duration-fast) ease, background var(--duration-fast) ease, transform var(--duration-fast) ease;
+}
+
+.connector-add-btn:hover {
+    border-color: var(--copper);
+    border-style: solid;
+    color: var(--copper);
+    background: rgba(184, 115, 51, 0.04);
+    transform: scale(1.15);
+}
+
+/* ================================================================
+   Pipeline Columns
+   ================================================================ */
+
+.pipeline-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.column-stages {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+/* Fork/Merge indicators */
+.fork-indicator {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: none;
+}
+
+.pipeline-column--parallel .fork-indicator {
+    display: block;
+}
+
+.fork-indicator--left {
+    left: -18px;
+}
+
+.fork-indicator--right {
+    right: -18px;
+}
+
+/* ================================================================
+   Stage Cards
+   ================================================================ */
+
+.stage-card {
+    position: relative;
+    width: 220px;
+    background: var(--white);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    cursor: default;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.stage-card:hover {
+    border-color: rgba(184, 115, 51, 0.2);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* Stage type border-top colors */
+.stage-card--review { border-top: 3px solid var(--copper); }
+.stage-card--insights { border-top: 3px solid #6366f1; }
+.stage-card--gate { border-top: 3px solid #16a34a; }
+
+/* Stage card header */
+.stage-card-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* Stage type badge */
+.stage-type-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Inline editable name — looks like text, editable on focus */
+.stage-card-name-input {
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--charcoal);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    padding: 1px 4px;
+    margin: -1px -4px;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.stage-card-name-input:hover {
+    border-color: var(--border-subtle);
+    background: var(--warm-50);
+}
+
+.stage-card-name-input:focus {
+    border-color: var(--copper);
+    background: var(--white);
+    box-shadow: 0 0 0 1px rgba(184, 115, 51, 0.15);
+}
+
+/* Stage type subtitle hint */
+.stage-card-subtitle {
+    font-family: var(--font-ui);
+    font-size: 0.5rem;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    margin-top: -2px;
+    margin-bottom: 2px;
+}
+
+/* Approvals footer */
+.stage-card-approvals {
+    font-family: var(--font-ui);
+    font-size: 0.5625rem;
+    color: var(--muted);
+    padding-top: 2px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+/* Insights footer variant — indigo accent */
+.stage-card-approvals--insights {
+    color: #6366f1;
+}
+
+/* Gate footer variant — green accent */
+.stage-card-approvals--gate {
+    color: #16a34a;
+}
+
+/* ===== Insight Check Type Chips ===== */
+
+.stage-insights-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 2px 0;
+}
+
+.insight-check-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    background: transparent;
+    font-family: var(--font-ui);
+    font-size: 0.5rem;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    white-space: nowrap;
+    line-height: 1.4;
+}
+
+.insight-check-chip:hover {
+    border-color: rgba(99, 102, 241, 0.3);
+    color: #6366f1;
+    background: rgba(99, 102, 241, 0.04);
+}
+
+.insight-check-chip.active {
+    border-color: rgba(99, 102, 241, 0.4);
+    color: #6366f1;
+    background: rgba(99, 102, 241, 0.08);
+    font-weight: 600;
+}
+
+/* Remove button */
+.stage-card-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s, background 0.15s;
+}
+
+.stage-card:hover .stage-card-remove {
+    opacity: 1;
+}
+
+.stage-card-remove:hover {
+    color: var(--status-error);
+    background: rgba(239, 68, 68, 0.06);
+}
+
+/* ================================================================
+   Reviewer Badge Chips (on stage cards)
+   ================================================================ */
+
+.stage-reviewer-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 28px;
+    align-items: center;
+}
+
+/* Individual reviewer badge — pill-shaped chip */
+.reviewer-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px 2px 2px;
+    background: var(--warm-50);
+    border: 1px solid var(--border-subtle);
+    border-radius: 9999px;
+    transition: border-color 0.15s, background 0.15s;
+    max-width: 150px;
+}
+
+.reviewer-badge:hover {
+    border-color: rgba(184, 115, 51, 0.2);
+    background: var(--warm-100);
+}
+
+.reviewer-badge-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-family: var(--font-ui);
+    font-size: 0.4375rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.reviewer-badge-name {
+    font-family: var(--font-ui);
+    font-size: 0.625rem;
+    font-weight: 500;
+    color: var(--charcoal);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 80px;
+}
+
+.reviewer-badge-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s, background 0.15s;
+    flex-shrink: 0;
+    padding: 0;
+}
+
+.reviewer-badge:hover .reviewer-badge-remove {
+    opacity: 1;
+}
+
+.reviewer-badge-remove:hover {
+    color: var(--status-error);
+    background: rgba(239, 68, 68, 0.08);
+}
+
+/* Add reviewer "+" button (inline with badges) */
+.reviewer-badge-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1.5px dashed var(--warm-300);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--warm-300);
+    cursor: pointer;
+    transition: border-color var(--duration-fast), border-style var(--duration-fast), color var(--duration-fast), background var(--duration-fast), transform var(--duration-fast);
+    flex-shrink: 0;
+    padding: 0;
+}
+
+.reviewer-badge-add:hover {
+    border-color: var(--copper);
+    border-style: solid;
+    color: var(--copper);
+    background: rgba(184, 115, 51, 0.04);
+    transform: scale(1.1);
+}
+
+.reviewer-badge-hint {
+    font-family: var(--font-ui);
+    font-size: 0.5625rem;
+    color: var(--muted);
+    font-style: italic;
+}
+
+/* ================================================================
+   Parallel Branch "Add" Button
+   ================================================================ */
+
+.parallel-add-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: var(--space-2);
+    padding: 3px 8px;
+    border: 1px dashed transparent;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: 0.5625rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity var(--duration-fast), border-color var(--duration-fast), border-style var(--duration-fast), color var(--duration-fast), background var(--duration-fast);
+    opacity: 0;
+}
+
+.pipeline-column:hover .parallel-add-btn {
+    opacity: 1;
+    border-color: var(--warm-300);
+}
+
+.parallel-add-btn:hover {
+    border-color: var(--copper);
+    border-style: solid;
+    color: var(--copper);
+    background: rgba(184, 115, 51, 0.04);
+}
+
+/* ================================================================
+   Skeleton Empty State (DRAFT → [+ Add] → APPROVED)
+   ================================================================ */
+
+.pipeline-flow--skeleton {
+    min-height: 140px;
+}
+
+.skeleton-connector {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 0;
+    min-width: 220px;
+}
+
+.connector-line-skeleton {
+    width: 48px;
+    height: 2px;
+    background: var(--warm-200);
+    flex-shrink: 0;
+}
+
+/* Arrowhead on skeleton connector line */
+.skeleton-connector .connector-line-skeleton:last-of-type::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 4px solid transparent;
+    border-left: 6px solid var(--warm-300);
+}
+
+.skeleton-add-stage {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5);
+    border: 2px dashed var(--warm-300);
+    border-radius: 0.75rem;
+    background: rgba(184, 115, 51, 0.02);
+    color: var(--stone);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--duration-fast) ease, color var(--duration-fast) ease, background var(--duration-fast) ease, transform var(--duration-fast) ease;
+    flex-shrink: 0;
+}
+
+.skeleton-add-stage:hover {
+    border-color: var(--copper);
+    color: var(--copper);
+    background: rgba(184, 115, 51, 0.04);
+    transform: scale(1.02);
+}
+
+.skeleton-add-stage svg {
+    color: var(--copper);
+}
+
+/* ================================================================
+   Add Menu — Integrated Dropdown (absolute, not fixed)
+   ================================================================ */
+
+/* Anchor wrapper: positioned relative so the dropdown aligns to trigger */
+.add-menu-anchor {
+    position: relative;
+}
+
+/* Backdrop covers viewport to catch outside clicks */
+.add-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+}
+
+/* Dropdown menu — absolute below its anchor */
+.add-menu-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    transform-origin: top center;
+    background: var(--white);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+    padding: var(--space-1);
+    min-width: 220px;
+    animation: menuUnfold 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Fan-unfold: dropdown scales open from the top */
+@keyframes menuUnfold {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) scaleY(0.4);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) scaleY(1);
+    }
+}
+
+.add-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-radius: 0.5rem;
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.1s;
+    text-align: left;
+    animation: menuItemDeal 0.25s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+/* Staggered fan-in for each menu item */
+.add-menu-item:nth-child(1) { animation-delay: 0ms; }
+.add-menu-item:nth-child(2) { animation-delay: 50ms; }
+.add-menu-item:nth-child(3) { animation-delay: 100ms; }
+
+@keyframes menuItemDeal {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.add-menu-item:hover {
+    background: var(--warm-50);
+}
+
+.add-menu-item-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--warm-50);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.add-menu-item-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.add-menu-item-label {
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--charcoal);
+}
+
+.add-menu-item-desc {
+    font-family: var(--font-ui);
+    font-size: 0.625rem;
+    color: var(--muted);
+}
+
+/* ================================================================
+   Reviewer Picker Dropdown (absolute, integrated like add-menu)
+   ================================================================ */
+
+/* Reviewer picker — positioned relative to .stage-card (position: relative).
+   Centered below the card, not inside the tiny "+" button anchor. */
+.reviewer-picker-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    transform-origin: top center;
+    background: var(--white);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+    min-width: 220px;
+    max-width: 280px;
+    max-height: 300px;
+    overflow: hidden;
+    padding: 0;
+    animation: menuUnfold 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Search bar inside reviewer picker */
+.reviewer-picker-search {
+    position: relative;
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.reviewer-picker-search-icon {
+    position: absolute;
+    left: calc(var(--space-2) + var(--space-2));
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+    transition: color 0.2s;
+}
+
+.reviewer-picker-search:focus-within .reviewer-picker-search-icon {
+    color: var(--copper);
+}
+
+.reviewer-picker-search-input {
+    width: 100%;
+    padding: var(--space-1) var(--space-2) var(--space-1) calc(var(--space-2) + 20px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 0.375rem;
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    color: var(--charcoal);
+    background: var(--white);
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.reviewer-picker-search-input:focus {
+    border-color: var(--copper);
+}
+
+.reviewer-picker-search-input::placeholder {
+    color: var(--muted);
+}
+
+.reviewer-picker-empty {
+    padding: var(--space-3);
+    text-align: center;
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    color: var(--muted);
+}
+
+.reviewer-picker-list {
+    padding: var(--space-1);
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.reviewer-picker-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-2);
+    border: none;
+    border-radius: 0.5rem;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.1s;
+}
+
+.reviewer-picker-option:hover {
+    background: var(--warm-50);
+}
+
+.reviewer-picker-option.assigned {
+    background: rgba(34, 197, 94, 0.04);
+}
+
+.reviewer-picker-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-family: var(--font-ui);
+    font-size: 0.5rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.reviewer-picker-name {
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    color: var(--charcoal);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reviewer-picker-check {
+    color: #16a34a;
+    flex-shrink: 0;
+}
+
+/* ================================================================
+   SSR Fallback
+   ================================================================ */
+
+.wb-ssr-fallback {
+    padding: var(--space-8);
+    text-align: center;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+}
+
+/* ================================================================
+   Responsive
+   ================================================================ */
+
+@media (max-width: 900px) {
+    .stage-card {
+        width: 180px;
+    }
+
+    .reviewer-badge-name {
+        max-width: 60px;
+    }
+}
+
+@media (max-width: 600px) {
+    .stage-card-remove {
+        opacity: 1;
+    }
+
+    .reviewer-badge-remove {
+        opacity: 1;
+    }
+
+    .pipeline-flow {
+        padding: var(--space-2) 0;
+    }
+
+    .parallel-add-btn {
+        opacity: 1;
+    }
+}
+
+/* ================================================================
+   Reduced Motion
+   ================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+    .stage-card,
+    .stage-card-name-input,
+    .connector-add-btn,
+    .skeleton-add-stage,
+    .reviewer-badge,
+    .reviewer-badge-add,
+    .reviewer-badge-remove,
+    .parallel-add-btn {
+        transition: none !important;
+    }
+
+    .add-menu-popover,
+    .add-menu-item,
+    .reviewer-picker-popover,
+    .reviewer-picker-popover {
+        animation: none !important;
+    }
+}
+
+/* ================================================================
+   GROUP BADGES — Visually distinct from individual reviewer badges
+   Rounded-rect shape (not circle) to differentiate from avatars
+   ================================================================ */
+
+.group-badge {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 2px 8px 2px 2px;
+    border-radius: 8px;
+    background: rgba(184, 115, 51, 0.06);
+    border: 1px dashed rgba(184, 115, 51, 0.25);
+    font-size: var(--text-xs);
+    font-family: var(--font-ui);
+    transition: background var(--duration-fast);
+}
+.group-badge:hover {
+    background: rgba(184, 115, 51, 0.12);
+}
+
+.group-badge-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.group-badge-name {
+    font-weight: 500;
+    color: var(--copper-text, #8B5A2B);
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ================================================================
+   PICKER TABS — Members / Groups toggle
+   ================================================================ */
+
+.picker-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.picker-tab {
+    flex: 1;
+    padding: var(--space-2) 0;
+    font-size: var(--text-xs);
+    font-family: var(--font-ui);
+    font-weight: 500;
+    text-align: center;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color var(--duration-fast), border-color var(--duration-fast);
+    border-bottom: 2px solid transparent;
+}
+
+.picker-tab.active {
+    color: var(--copper);
+    border-bottom-color: var(--copper);
+}
+
+.picker-tab:hover:not(.active) {
+    color: var(--charcoal);
+}
+
+/* ================================================================
+   GROUP PICKER OPTIONS — Inside the popover
+   ================================================================ */
+
+.group-picker-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.group-picker-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.group-picker-meta {
+    font-size: var(--text-xs);
+    font-family: var(--font-ui);
+    color: var(--muted);
+}
+
+/* ================================================================
+   INLINE GROUP CREATION — Quick-create form inside picker popover
+   STASSY tokens: copper accent, warm backgrounds, pill buttons
+   ================================================================ */
+
+.inline-create-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    background: transparent;
+    color: var(--copper);
+    font-size: var(--text-xs);
+    font-family: var(--font-ui);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--duration-fast);
+}
+.inline-create-trigger:hover {
+    background: rgba(184, 115, 51, 0.06);
+}
+.inline-create-trigger svg {
+    stroke: var(--copper);
+}
+
+.inline-create-form {
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 240px;
+}
+
+.inline-create-input {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    font-size: var(--text-sm);
+    font-family: var(--font-ui);
+    color: var(--charcoal);
+    background: var(--white);
+    box-sizing: border-box;
+}
+.inline-create-input:focus {
+    outline: none;
+    border-color: var(--copper);
+    box-shadow: 0 0 0 3px rgba(184, 115, 51, 0.1);
+}
+
+.inline-create-permissions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.inline-perm-chip {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 2px var(--space-2);
+    border-radius: 100px;
+    font-size: var(--text-xs);
+    font-family: var(--font-ui);
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border-subtle);
+    background: transparent;
+    color: var(--stone);
+    transition: all var(--duration-fast);
+}
+.inline-perm-chip.selected {
+    background: rgba(184, 115, 51, 0.08);
+    border-color: var(--copper);
+    color: var(--copper-text);
+}
+.inline-perm-chip input[type="checkbox"] {
+    display: none;
+}
+
+.inline-create-colors {
+    display: flex;
+    gap: var(--space-1);
+}
+
+.inline-color-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform var(--duration-fast), border-color var(--duration-fast);
+    padding: 0;
+}
+.inline-color-dot.selected {
+    border-color: var(--charcoal);
+    transform: scale(1.2);
+}
+.inline-color-dot:hover {
+    transform: scale(1.15);
+}
+
+.inline-create-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding-top: var(--space-1);
+}
+
+.inline-create-cancel {
+    padding: var(--space-1) var(--space-3);
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-family: var(--font-ui);
+    cursor: pointer;
+    border-radius: 9999px;
+}
+.inline-create-cancel:hover {
+    color: var(--charcoal);
+}
+
+.inline-create-submit {
+    padding: var(--space-1) var(--space-3);
+    border: none;
+    border-radius: 9999px;
+    background: var(--gradient-copper);
+    color: var(--white);
+    font-size: var(--text-xs);
+    font-family: var(--font-ui);
+    font-weight: 500;
+    cursor: pointer;
+    transition: box-shadow var(--duration-fast), transform var(--duration-fast);
+}
+.inline-create-submit:hover {
+    box-shadow: 0 2px 8px rgba(184, 115, 51, 0.3);
+    transform: translateY(-1px);
+}
+.inline-create-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}

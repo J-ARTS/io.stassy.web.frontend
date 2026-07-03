@@ -1,0 +1,216 @@
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+            <!-- Search Box -->
+            <div class="search-box">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                </svg>
+                <input
+                    type="text"
+                    class="search-input"
+                    placeholder="Search playbook changes..."
+                    [ngModel]="searchQuery()"
+                    (ngModelChange)="onSearchChange($event)"
+                />
+                @if (searchQuery()) {
+                    <button class="search-clear" (click)="clearSearch()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 6L6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                }
+            </div>
+
+            <div class="filter-dropdowns">
+                <!-- Playbook Filter -->
+                <div class="filter-dropdown" [class.open]="showPlaybookDropdown()">
+                    <button class="filter-dropdown-trigger" (click)="togglePlaybookDropdown(); $event.stopPropagation()">
+                        <span class="filter-label">
+                            @if (filters().playbookKey) {
+                                {{ getPlaybookFilterLabel() }}
+                            } @else {
+                                All Playbooks
+                            }
+                        </span>
+                        <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </button>
+                    @if (showPlaybookDropdown()) {
+                        <div class="filter-dropdown-menu" (click)="$event.stopPropagation()">
+                            <button class="filter-option" [class.active]="!filters().playbookKey" (click)="selectPlaybook('')">
+                                All Playbooks
+                                @if (!filters().playbookKey) {
+                                    <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                }
+                            </button>
+                            @for (pb of availablePlaybooks(); track pb.key) {
+                                <button class="filter-option" [class.active]="filters().playbookKey === pb.key" (click)="selectPlaybook(pb.key)">
+                                    {{ pb.name }}
+                                    @if (filters().playbookKey === pb.key) {
+                                        <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                    }
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Info -->
+        <div class="results-info">
+            <span>{{ paginatedData().total }} playbook change{{ paginatedData().total !== 1 ? 's' : '' }}</span>
+            @if (paginatedData().totalPages > 1) {
+                <span class="page-info">Page {{ currentPage() }} of {{ paginatedData().totalPages }}</span>
+            }
+        </div>
+
+        <!-- Versions List -->
+        @if (paginatedData().items.length === 0) {
+            <div class="empty-state">
+                <div class="empty-illustration">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="12" y1="18" x2="12" y2="12"/>
+                        <line x1="9" y1="15" x2="15" y2="15"/>
+                    </svg>
+                </div>
+                <h2 class="empty-headline">Playbook changes will appear here</h2>
+                <p class="empty-description">
+                    This log tracks all playbook version changes — when playbooks are
+                    created, edited, or restored to a previous version.
+                </p>
+            </div>
+        } @else {
+            <div class="versions-list">
+                @for (version of paginatedData().items; track version.id) {
+                    <article class="version-card" [class.expanded]="expandedVersion() === version.id">
+                        <header class="version-header" (click)="toggleExpand(version.id)">
+                            <div class="version-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <path d="M12 18v-6M9 15l3 3 3-3"/>
+                                </svg>
+                            </div>
+
+                            <div class="version-content">
+                                <h3 class="version-headline">
+                                    <span class="playbook-name">{{ getPlaybookName(version) }}</span>
+                                    <span class="version-badge">v{{ version.version }}</span>
+                                </h3>
+                                <p class="version-meta">
+                                    <span class="actor">{{ version.editedByName || 'Unknown' }}</span>
+                                    <span class="separator">&middot;</span>
+                                    <time>{{ formatRelativeTime(version.editedAt) }}</time>
+                                </p>
+                                @if (version.changeSummary) {
+                                    <p class="version-summary">&ldquo;{{ version.changeSummary }}&rdquo;</p>
+                                }
+                                @if (version.restoredFromVersionId || version.label) {
+                                    <div class="version-badges">
+                                        @if (version.restoredFromVersionId) {
+                                            <span class="restored-badge">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9"/><polyline points="3 3 3 12 9 12"/></svg>
+                                                Restored
+                                            </span>
+                                        }
+                                        @if (version.label) {
+                                            <span class="label-badge">{{ version.label }}</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <button class="expand-toggle" [attr.aria-expanded]="expandedVersion() === version.id">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                     [style.transform]="expandedVersion() === version.id ? 'rotate(180deg)' : 'rotate(0)'">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </button>
+                        </header>
+
+                        @if (expandedVersion() === version.id) {
+                            <div class="version-details">
+                                @if (version.diffSummary) {
+                                    <p class="diff-overview">{{ version.diffSummary }}</p>
+                                }
+
+                                @if (version.diffJson && version.diffJson.length > 0) {
+                                    @for (section of getDiffSections(version.diffJson); track section) {
+                                        <div class="diff-section">
+                                            <h4 class="diff-section-title">{{ section }}</h4>
+                                            <ul class="diff-items">
+                                                @for (item of getDiffsForSection(version.diffJson, section); track item.path) {
+                                                    <li class="diff-item">
+                                                        <span class="op-badge" [attr.data-op]="item.op">
+                                                            @switch (item.op) {
+                                                                @case ('add') { Added }
+                                                                @case ('remove') { Removed }
+                                                                @case ('replace') { Changed }
+                                                            }
+                                                        </span>
+                                                        <span class="diff-path">{{ formatPath(item.path) }}</span>
+                                                        @if (item.op === 'replace' && item.before !== undefined) {
+                                                            <div class="diff-values">
+                                                                <span class="diff-before">{{ truncateValue(item.before) }}</span>
+                                                                <span class="diff-arrow">&rarr;</span>
+                                                                <span class="diff-after">{{ truncateValue(item.after) }}</span>
+                                                            </div>
+                                                        }
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    }
+                                } @else if (!version.diffSummary) {
+                                    <p class="diff-overview">Initial version — no changes to display.</p>
+                                }
+
+                                <div class="timestamp-detail">
+                                    {{ formatFullDate(version.editedAt) }}
+                                </div>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+
+            <!-- Pagination -->
+            @if (paginatedData().totalPages > 1) {
+                <div class="pagination">
+                    <button
+                        class="page-btn"
+                        [disabled]="currentPage() === 1"
+                        (click)="goToPage(currentPage() - 1)"
+                    >
+                        &larr; Previous
+                    </button>
+                    <div class="page-numbers">
+                        @for (page of visiblePages(); track page) {
+                            @if (page === -1) {
+                                <span class="page-ellipsis">...</span>
+                            } @else {
+                                <button
+                                    class="page-num"
+                                    [class.active]="page === currentPage()"
+                                    (click)="goToPage(page)"
+                                >
+                                    {{ page }}
+                                </button>
+                            }
+                        }
+                    </div>
+                    <button
+                        class="page-btn"
+                        [disabled]="currentPage() === paginatedData().totalPages"
+                        (click)="goToPage(currentPage() + 1)"
+                    >
+                        Next &rarr;
+                    </button>
+                </div>
+            }
+        }

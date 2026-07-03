@@ -1,0 +1,52 @@
+<!-- Voice Selector Dropdown Template -->
+<div class="voice-dropdown-container" (appClickOutside)="close()">
+  <button class="playbook-pill" (click)="toggle()">
+    <span class="profile-dot" [class.custom]="selectedVoice?.isCustom"></span>
+    <span>{{ selectedVoice?.name || 'Stassy Native' }}</span>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 9l6 6 6-6"/>
+    </svg>
+  </button>
+
+  @if (isOpen()) {
+    <div class="voice-dropdown-menu">
+      <div class="voice-dropdown-items">
+        <!-- System Default Tones -->
+        <div class="voice-dropdown-group-label">Default Tones</div>
+        @for (voice of systemVoices; track voice.id) {
+          <button
+            class="voice-dropdown-item"
+            [class.active]="selectedVoice?.id === voice.id"
+            (click)="selectVoice(voice)">
+            <div class="voice-info">
+              <span class="voice-name">{{ voice.name }}</span>
+              @if (voice.description) {
+                <span class="voice-desc">{{ voice.description }}</span>
+              }
+            </div>
+          </button>
+        }
+
+        <!-- User Playbooks (if any) -->
+        @if (userVoices.length > 0) {
+          <div class="voice-dropdown-divider"></div>
+          <div class="voice-dropdown-group-label">Your Playbooks</div>
+          @for (voice of userVoices; track voice.id) {
+            <button
+              class="voice-dropdown-item"
+              [class.active]="selectedVoice?.id === voice.id"
+              (click)="selectVoice(voice)">
+              <div class="voice-info">
+                <span class="voice-name">{{ voice.name }}</span>
+                @if (voice.description) {
+                  <span class="voice-desc">{{ voice.description }}</span>
+                }
+              </div>
+              <span class="playbook-badge">Playbook</span>
+            </button>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

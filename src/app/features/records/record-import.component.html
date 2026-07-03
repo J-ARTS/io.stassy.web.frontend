@@ -1,0 +1,231 @@
+<div class="modal-backdrop" (click)="closeImportModal()">
+  <div class="modal modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Import Records</h2>
+      <button class="modal-close" (click)="closeImportModal()" [disabled]="step() === 'processing'">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Step indicator -->
+    <div class="import-steps">
+      <div class="import-step" [class.active]="step() === 'upload'" [class.completed]="step() !== 'upload'">
+        <span class="step-number">1</span>
+        <span class="step-label">Upload</span>
+      </div>
+      <div class="step-connector" [class.active]="step() !== 'upload'"></div>
+      <div class="import-step" [class.active]="step() === 'processing'">
+        <span class="step-number">2</span>
+        <span class="step-label">Processing</span>
+      </div>
+      <div class="step-connector" [class.active]="step() === 'complete'"></div>
+      <div class="import-step" [class.active]="step() === 'complete'">
+        <span class="step-number">3</span>
+        <span class="step-label">Done</span>
+      </div>
+    </div>
+
+    <!-- Step 1: Upload & Configure -->
+    @if (step() === 'upload') {
+      <div
+        class="upload-zone"
+        [class.dragging]="isDragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onFileDrop($event)"
+      >
+        <input
+          type="file"
+          #fileInput
+          accept=".csv,.txt,.tmx,.xlf,.xliff,.sdlxliff,.mqxliff,.str"
+          (change)="onFileSelect($event)"
+          style="display: none"
+        />
+        <div class="upload-content">
+          @if (file()) {
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent, #B87333)" stroke-width="1.5">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <p class="upload-title">{{ fileName() }}</p>
+            <p class="upload-hint">{{ fileSize() }}</p>
+            <button class="btn-text" (click)="fileInput.click()">Change file</button>
+          } @else {
+            <svg class="upload-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <p class="upload-title">Drop your file here</p>
+            <p class="upload-hint">or click to browse</p>
+            <button class="btn-secondary" (click)="fileInput.click()">Choose File</button>
+          }
+        </div>
+      </div>
+
+      <div class="upload-format-hint">
+        <strong>Supported:</strong> TMX, XLIFF, CSV, STR
+      </div>
+
+      <!-- Import Options -->
+      @if (file()) {
+        <div class="import-options">
+          <!-- Language hints (optional — auto-detected from file) -->
+          <div class="option-row">
+            <label>Source Language (optional)</label>
+            <select [ngModel]="sourceLang()" (ngModelChange)="sourceLang.set($event)">
+              <option value="">Auto-detect</option>
+              @for (lang of languages(); track lang.code) {
+                <option [value]="lang.code">{{ lang.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="option-row">
+            <label>Target Language (optional)</label>
+            <select [ngModel]="targetLang()" (ngModelChange)="targetLang.set($event)">
+              <option value="">Auto-detect</option>
+              @for (lang of languages(); track lang.code) {
+                <option [value]="lang.code">{{ lang.label }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Scope -->
+          <div class="option-row">
+            <label>Scope</label>
+            <select [ngModel]="scope()" (ngModelChange)="scope.set($event)">
+              <option value="ALL">All Playbooks</option>
+              @for (pb of playbooks(); track pb.playbookKey) {
+                <option [value]="'THIS:' + pb.playbookKey">{{ pb.name }} only</option>
+              }
+            </select>
+          </div>
+
+          <!-- Update existing -->
+          <label class="toggle-label">
+            <input type="checkbox" [ngModel]="updateExisting()" (ngModelChange)="updateExisting.set($event)">
+            <span>Update existing records with matching source text</span>
+          </label>
+        </div>
+
+        <!-- Start button -->
+        <div class="modal-footer">
+          <button class="btn-secondary" (click)="closeImportModal()">Cancel</button>
+          <button class="btn-primary" (click)="startImport()" [disabled]="!canStart()">
+            Import Records
+          </button>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="import-error">{{ error() }}</div>
+      }
+    }
+
+    <!-- Step 2: Processing -->
+    @if (step() === 'processing') {
+      <div class="processing-step">
+        <div class="processing-icon">
+          <svg class="spinner" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent, #B87333)" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+          </svg>
+        </div>
+
+        <p class="processing-title">{{ progress()?.message || 'Starting import...' }}</p>
+
+        <div class="progress-bar">
+          <div class="progress-fill" [style.width.%]="progress()?.percent ?? 0"></div>
+        </div>
+
+        <p class="processing-stage">
+          @switch (progress()?.stage) {
+            @case ('uploading') { Uploading file... }
+            @case ('downloading') { Preparing file... }
+            @case ('parsing') { Parsing translation memory... }
+            @case ('parsed') { File parsed }
+            @case ('quality-check') { Running quality checks... }
+            @case ('quality-done') { Quality checks complete }
+            @case ('enriching') { Detecting synonyms &amp; enriching context... }
+            @case ('enriched') { Enrichment complete }
+            @case ('importing') { Inserting records... }
+            @case ('imported') { Records inserted }
+            @case ('decrypting') { Decrypting file... }
+            @default { Processing... }
+          }
+        </p>
+
+        <button class="btn-text" (click)="cancelImport()">Cancel Import</button>
+      </div>
+    }
+
+    <!-- Step 3: Complete -->
+    @if (step() === 'complete' && result()) {
+      <div class="complete-step">
+        <div class="result-icon">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent, #B87333)" stroke-width="1.5">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+        </div>
+
+        <h3 class="result-title">Import Complete</h3>
+
+        <div class="result-stats">
+          <div class="stat">
+            <span class="stat-value">{{ result()!.imported }}</span>
+            <span class="stat-label">Imported</span>
+          </div>
+          @if (result()!.updated > 0) {
+            <div class="stat">
+              <span class="stat-value">{{ result()!.updated }}</span>
+              <span class="stat-label">Updated</span>
+            </div>
+          }
+          @if (result()!.skipped > 0) {
+            <div class="stat">
+              <span class="stat-value">{{ result()!.skipped }}</span>
+              <span class="stat-label">Skipped</span>
+            </div>
+          }
+          @if (result()!.qualityStats?.excluded) {
+            <div class="stat">
+              <span class="stat-value">{{ result()!.qualityStats!.excluded }}</span>
+              <span class="stat-label">Excluded (empty)</span>
+            </div>
+          }
+          @if (result()!.enrichStats?.synonymGroups) {
+            <div class="stat">
+              <span class="stat-value">{{ result()!.enrichStats!.synonymGroups }}</span>
+              <span class="stat-label">Synonym Groups</span>
+            </div>
+          }
+        </div>
+
+        @if (result()!.parseStats) {
+          <p class="result-detail">
+            {{ result()!.parseStats!.totalRows }} rows parsed from {{ result()!.parseStats!.format | uppercase }} file
+          </p>
+        }
+
+        @if (result()!.errors && result()!.errors.length > 0) {
+          <details class="result-errors">
+            <summary>{{ result()!.errors.length }} errors</summary>
+            <ul>
+              @for (err of result()!.errors.slice(0, 20); track $index) {
+                <li>Row {{ err.row }}: {{ err.error }}</li>
+              }
+              @if (result()!.errors.length > 20) {
+                <li>... and {{ result()!.errors.length - 20 }} more</li>
+              }
+            </ul>
+          </details>
+        }
+
+        <div class="modal-footer">
+          <button class="btn-primary" (click)="done()">Done</button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

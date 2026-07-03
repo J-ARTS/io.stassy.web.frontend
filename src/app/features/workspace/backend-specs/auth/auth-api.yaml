@@ -1,0 +1,735 @@
+openapi: 3.0.3
+info:
+  title: STASSY Auth Service API
+  description: |
+    API specification for the Auth Service of the STASSY Translation Studio application.
+
+    This API handles:
+    - User authentication (login/logout)
+    - Token management (access/refresh tokens)
+    - User profile management
+    - Workspace access validation
+    - Invitation acceptance
+
+    ## Authentication Flow
+    1. User logs in with credentials → receives access + refresh tokens
+    2. Access token included in all requests (15 min expiry)
+    3. Refresh token used to get new access token (7 day expiry)
+    4. Logout invalidates all tokens for the session
+
+    ## Token Format
+    - Access Token: JWT with user claims
+    - Refresh Token: Opaque token stored server-side
+  version: 1.0.0
+  contact:
+    name: STASSY Development Team
+
+servers:
+  - url: https://api.stassy.io/v1
+    description: Production Server
+  - url: https://staging-api.stassy.io/v1
+    description: Staging Server
+  - url: http://localhost:3001/v1
+    description: Local Development
+
+tags:
+  - name: Authentication
+    description: Login, logout, and token management
+  - name: Profile
+    description: User profile management
+  - name: Users
+    description: User lookup (internal service use)
+  - name: Workspace Access
+    description: Workspace permission validation
+  - name: Invitations
+    description: Invitation token handling
+
+paths:
+  # ==========================================================================
+  # AUTHENTICATION ENDPOINTS
+  # ==========================================================================
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login
+      description: |
+        Authenticates a user and returns access and refresh tokens.
+        Creates a new user record if this is first login (OAuth flow).
+      operationId: login
+      security: []  # No auth required
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: "INVALID_CREDENTIALS"
+                message: "Email or password is incorrect"
+        '423':
+          description: Account locked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: "ACCOUNT_LOCKED"
+                message: "Account has been locked due to too many failed attempts"
+                details:
+                  unlockAt: "2024-01-15T11:00:00Z"
+
+  /auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Logout
+      description: Invalidates the current session and all associated tokens.
+      operationId: logout
+      responses:
+        '204':
+          description: Logout successful
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh access token
+      description: |
+        Uses a refresh token to obtain a new access token.
+        The refresh token itself may be rotated for security.
+      operationId: refreshToken
+      security: []  # Uses refresh token, not access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refreshToken
+              properties:
+                refreshToken:
+                  type: string
+                  description: The refresh token from login
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: Invalid or expired refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid:
+                  value:
+                    code: "REFRESH_TOKEN_INVALID"
+                    message: "Refresh token is invalid"
+                expired:
+                  value:
+                    code: "REFRESH_TOKEN_EXPIRED"
+                    message: "Refresh token has expired"
+
+  # ==========================================================================
+  # PROFILE ENDPOINTS
+  # ==========================================================================
+  /auth/me:
+    get:
+      tags:
+        - Profile
+      summary: Get current user
+      description: Returns the profile of the currently authenticated user.
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    put:
+      tags:
+        - Profile
+      summary: Update current user
+      description: Updates the profile of the currently authenticated user.
+      operationId: updateCurrentUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ==========================================================================
+  # USER LOOKUP ENDPOINTS (Internal)
+  # ==========================================================================
+  /auth/users/{userId}:
+    get:
+      tags:
+        - Users
+      summary: Get user by ID
+      description: |
+        Returns a user by their ID.
+        **Internal endpoint** - only accessible by other services.
+      operationId: getUserById
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/users/by-email:
+    get:
+      tags:
+        - Users
+      summary: Get user by email
+      description: |
+        Returns a user by their email address.
+        **Internal endpoint** - only accessible by other services.
+      operationId: getUserByEmail
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+            format: email
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # ==========================================================================
+  # WORKSPACE ACCESS ENDPOINTS
+  # ==========================================================================
+  /auth/workspaces/{workspaceId}/validate-access:
+    post:
+      tags:
+        - Workspace Access
+      summary: Validate workspace access
+      description: |
+        Checks if the current user has access to a workspace.
+        Returns 200 if access is granted, 403 if denied.
+      operationId: validateWorkspaceAccess
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Access granted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hasAccess:
+                    type: boolean
+                    example: true
+                  memberId:
+                    type: string
+                    description: Member ID in the workspace
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Access denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: "WORKSPACE_ACCESS_DENIED"
+                message: "You are not a member of this workspace"
+
+  /auth/workspaces/{workspaceId}/permissions:
+    get:
+      tags:
+        - Workspace Access
+      summary: Get workspace permissions
+      description: |
+        Returns the current user's permissions in a workspace.
+        Used by other services to check authorization.
+      operationId: getWorkspacePermissions
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspacePermissions'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ==========================================================================
+  # INVITATION ENDPOINTS
+  # ==========================================================================
+  /auth/invitations/{token}/validate:
+    get:
+      tags:
+        - Invitations
+      summary: Validate invitation token
+      description: |
+        Validates an invitation token and returns invitation details.
+        Used to display invitation info before accepting.
+      operationId: validateInvitation
+      security: []  # No auth required
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invitation is valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationDetails'
+        '404':
+          description: Invitation not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    code: "INVITATION_NOT_FOUND"
+                    message: "Invitation not found or expired"
+                expired:
+                  value:
+                    code: "INVITATION_EXPIRED"
+                    message: "Invitation has expired"
+                    details:
+                      expiredAt: "2024-01-10T00:00:00Z"
+
+  /auth/invitations/{token}/accept:
+    post:
+      tags:
+        - Invitations
+      summary: Accept invitation
+      description: |
+        Accepts a workspace invitation.
+        If user is not logged in, they must login/register first.
+        Links the invitation to the authenticated user.
+      operationId: acceptInvitation
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invitation accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptInvitationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Invitation not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Invitation already accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: "INVITATION_ALREADY_ACCEPTED"
+                message: "Invitation has already been accepted"
+
+components:
+  # ==========================================================================
+  # SCHEMAS
+  # ==========================================================================
+  schemas:
+    # ------------------------------------------------------------------------
+    # User
+    # ------------------------------------------------------------------------
+    User:
+      type: object
+      required:
+        - id
+        - email
+        - name
+        - initials
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique user ID
+        email:
+          type: string
+          format: email
+          description: User's email address
+        name:
+          type: string
+          description: Full name
+          example: "John Smith"
+        initials:
+          type: string
+          description: Initials for avatar fallback
+          example: "JS"
+        avatarUrl:
+          type: string
+          format: uri
+          description: URL to profile picture
+        createdAt:
+          type: string
+          format: date-time
+          description: Account creation timestamp
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        avatarUrl:
+          type: string
+          format: uri
+          nullable: true
+
+    # ------------------------------------------------------------------------
+    # Authentication
+    # ------------------------------------------------------------------------
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: User's email address
+        password:
+          type: string
+          format: password
+          minLength: 8
+          description: User's password
+
+    LoginResponse:
+      type: object
+      required:
+        - user
+        - accessToken
+        - refreshToken
+        - expiresIn
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        accessToken:
+          type: string
+          description: JWT access token
+        refreshToken:
+          type: string
+          description: Refresh token for obtaining new access tokens
+        expiresIn:
+          type: integer
+          description: Access token expiry in seconds
+          example: 900
+        workspaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserWorkspace'
+          description: Workspaces the user belongs to
+
+    TokenResponse:
+      type: object
+      required:
+        - accessToken
+        - expiresIn
+      properties:
+        accessToken:
+          type: string
+          description: New JWT access token
+        refreshToken:
+          type: string
+          description: New refresh token (if rotated)
+        expiresIn:
+          type: integer
+          description: Access token expiry in seconds
+          example: 900
+
+    UserWorkspace:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, member]
+
+    # ------------------------------------------------------------------------
+    # Permissions
+    # ------------------------------------------------------------------------
+    WorkspacePermissions:
+      type: object
+      required:
+        - memberId
+        - role
+        - canManageMembers
+        - canManageWorkspace
+        - canDeleteWorkspace
+        - canReview
+      properties:
+        memberId:
+          type: string
+          format: uuid
+          description: User's member ID in this workspace
+        role:
+          type: string
+          enum: [owner, admin, member]
+          description: User's role in the workspace
+        canManageMembers:
+          type: boolean
+          description: Can invite/remove members
+        canManageWorkspace:
+          type: boolean
+          description: Can update workspace settings
+        canDeleteWorkspace:
+          type: boolean
+          description: Can delete the workspace
+        canReview:
+          type: boolean
+          description: Can review translations
+        reviewerPlaybooks:
+          type: array
+          items:
+            type: string
+          description: Playbooks assigned for review
+        reviewerLanguagePairs:
+          type: array
+          items:
+            type: object
+            properties:
+              source:
+                type: string
+              target:
+                type: string
+          description: Language pairs assigned for review
+
+    # ------------------------------------------------------------------------
+    # Invitations
+    # ------------------------------------------------------------------------
+    InvitationDetails:
+      type: object
+      required:
+        - workspaceId
+        - workspaceName
+        - email
+        - role
+        - invitedBy
+        - expiresAt
+      properties:
+        workspaceId:
+          type: string
+          format: uuid
+        workspaceName:
+          type: string
+          description: Name of the workspace
+        workspaceLogo:
+          type: string
+          format: uri
+          description: Workspace logo URL
+        email:
+          type: string
+          format: email
+          description: Email address the invitation was sent to
+        role:
+          type: string
+          enum: [admin, member]
+          description: Role that will be assigned
+        invitedBy:
+          type: string
+          description: Name of the person who sent the invitation
+        expiresAt:
+          type: string
+          format: date-time
+          description: When the invitation expires
+
+    AcceptInvitationResponse:
+      type: object
+      required:
+        - workspace
+        - member
+      properties:
+        workspace:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            slug:
+              type: string
+        member:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            role:
+              type: string
+              enum: [admin, member]
+
+    # ------------------------------------------------------------------------
+    # Error
+    # ------------------------------------------------------------------------
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: Error code for programmatic handling
+        message:
+          type: string
+          description: Human-readable error description
+        details:
+          type: object
+          additionalProperties: true
+          description: Additional error details
+
+  # ==========================================================================
+  # RESPONSES
+  # ==========================================================================
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "UNAUTHORIZED"
+            message: "Authentication required"
+
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "FORBIDDEN"
+            message: "You do not have permission for this action"
+
+  # ==========================================================================
+  # SECURITY
+  # ==========================================================================
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT access token
+
+# Default security requirement
+security:
+  - BearerAuth: []

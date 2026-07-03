@@ -1,0 +1,111 @@
+<div class="import-backdrop" (click)="onBackdropClick($event)">
+    <div class="import-modal" (click)="$event.stopPropagation()">
+
+        <!-- Header -->
+        <div class="import-header">
+            <div class="import-heading">
+                <span class="import-heading-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"></path>
+                        <path d="M14 2v5h5"></path>
+                        <path d="M12 18v-7"></path>
+                        <path d="m9 14 3-3 3 3"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h2 class="import-title">Upload Documents</h2>
+                    <p class="import-subtitle">Import source files and assign translation settings.</p>
+                </div>
+            </div>
+            <button class="import-close" (click)="closed.emit()" aria-label="Close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Content -->
+        <div class="import-content">
+            @switch (state.autogenState()) {
+                @case ('idle') {
+                    <div class="import-dropzone"
+                         [class.import-dropzone--active]="state.isAutogenDragOver()"
+                         (drop)="autogen.onDrop($event)"
+                         (dragover)="autogen.onDragOver($event)"
+                         (dragleave)="autogen.onDragLeave($event)"
+                         (click)="fileInput.click()">
+                        <input type="file" accept=".pdf,.docx,.txt,.pptx"
+                               (change)="autogen.onFileSelected($event)" hidden #fileInput>
+                        <span class="import-drop-icon" aria-hidden="true">
+                            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M38 8H20a6 6 0 0 0-6 6v36a6 6 0 0 0 6 6h24a6 6 0 0 0 6-6V20z"></path>
+                                <path d="M38 8v12h12"></path>
+                                <path d="M32 27v18"></path>
+                                <path d="M23 36h18"></path>
+                            </svg>
+                        </span>
+                        <p class="import-drop-title">Drag &amp; drop files here or click to browse</p>
+                        <p class="import-drop-formats">PDF, DOCX, PPTX, TXT &middot; max 25 MB</p>
+                    </div>
+                }
+                @case ('file-selected') {
+                    <div class="import-file-list">
+                        <h3>Uploaded Documents (1)</h3>
+                        <div class="import-file-card">
+                            <span class="import-file-preview" aria-hidden="true">
+                                <span class="import-file-badge">{{ fileExtension(state.autogenFile()!.name) }}</span>
+                                <span class="import-file-line import-file-line--short"></span>
+                                <span class="import-file-line"></span>
+                                <span class="import-file-line import-file-line--mid"></span>
+                                <span class="import-file-line"></span>
+                                <span class="import-file-line import-file-line--short"></span>
+                            </span>
+                            <span class="import-file-copy">
+                                <span class="import-file-name">{{ state.autogenFile()!.name }}</span>
+                                <span class="import-file-size">{{ formatSize(state.autogenFile()!.size) }} &middot; Uploaded just now</span>
+                            </span>
+                            <button type="button" class="import-file-remove" (click)="autogen.clearFile()" aria-label="Remove file" title="Remove file">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                                    <path d="M6 6l12 12"></path>
+                                    <path d="M18 6 6 18"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                }
+                @case ('processing') {
+                    <div class="import-processing">
+                        <div class="import-spinner"></div>
+                        <span class="import-processing-label">Analyzing Document</span>
+                        <span class="import-processing-hint">Extracting voice, tone, and terminology...</span>
+                    </div>
+                }
+                @case ('success') {
+                    <div class="import-success">
+                        <svg class="import-success-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span class="import-success-text">{{ state.autogenSummary() }}</span>
+                    </div>
+                }
+                @case ('error') {
+                    <div class="import-error">
+                        <span class="import-error-text">{{ state.autogenError() || 'Could not analyze document' }}</span>
+                        <button type="button" class="import-retry-link" (click)="autogen.clearFile()">Try again</button>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Footer -->
+        <div class="import-footer">
+            <button type="button" class="import-cancel-btn" (click)="closed.emit()">Cancel</button>
+            <button type="button"
+                    class="import-primary-btn"
+                    (click)="autogen.runAutogenerate()"
+                    [disabled]="state.autogenState() !== 'file-selected'">
+                {{ state.autogenState() === 'processing' ? 'Generating...' : 'Generate Playbook' }}
+            </button>
+        </div>
+    </div>
+</div>

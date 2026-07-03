@@ -1,0 +1,53 @@
+<div class="stats-container">
+  <button class="stats-pill" (click)="toggle()">
+    @if (textStats.primaryCount > 0) {
+      <span class="stats-primary">{{ textStats.formattedPrimary }} {{ textStats.primaryLabel }}</span>
+    } @else {
+      <span class="stats-empty">0 words</span>
+    }
+    <svg class="stats-chevron" [class.expanded]="expanded" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 9l6 6 6-6"/>
+    </svg>
+  </button>
+
+  @if (expanded) {
+    <div class="stats-panel">
+      <div class="stats-section">
+        <div class="stats-section-title">Source Stats</div>
+        <div class="stats-grid">
+          <div class="stats-item">
+            <span class="stats-label">Words</span>
+            <span class="stats-value">{{ textStats.words | number }}</span>
+          </div>
+          <div class="stats-item">
+            <span class="stats-label">Characters</span>
+            <span class="stats-value">{{ textStats.characters | number }}</span>
+          </div>
+          <div class="stats-item">
+            <span class="stats-label">Sentences</span>
+            <span class="stats-value">{{ textStats.sentences }}</span>
+          </div>
+          <div class="stats-item">
+            <span class="stats-label">Paragraphs</span>
+            <span class="stats-value">{{ textStats.paragraphs }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-section">
+        <div class="stats-section-title">Translation Estimate</div>
+        <div class="stats-grid">
+          <div class="stats-item">
+            <span class="stats-label">Target words</span>
+            <span class="stats-value">~{{ textStats.formattedTargetWords }} <span class="stats-badge">{{ textStats.expansionString }}</span></span>
+          </div>
+          <div class="stats-item">
+            <span class="stats-label">Est. cost</span>
+            <span class="stats-value">{{ textStats.formattedCost }}</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  }
+</div>

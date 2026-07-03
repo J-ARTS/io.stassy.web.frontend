@@ -1,0 +1,61 @@
+<!-- Decisions Dropdown Template -->
+<div class="dropdown-container" (appClickOutside)="close()">
+  <button class="decisions-pill" (click)="toggle()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <span>Decisions</span>
+    <span class="decisions-count-badge">{{ decisions.length }}</span>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 9l6 6 6-6"/>
+    </svg>
+  </button>
+
+  @if (isOpen()) {
+    <div class="dropdown-menu decisions-dropdown-menu">
+      <!-- Search Input -->
+      <div class="dropdown-search">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input
+          #searchInput
+          type="text"
+          class="search-input"
+          placeholder="Search decisions..."
+          [value]="searchQuery()"
+          (input)="onSearch($event)"
+          (keydown)="onKeydown($event)"
+          autofocus
+        />
+      </div>
+
+      <!-- Filtered Decisions -->
+      <div class="decisions-list">
+        @for (decision of filteredDecisions(); track decision.id) {
+          <div class="decision-card" [class.active]="isMatched(decision)">
+            <!-- Main row: Source → Target with badges on right -->
+            <div class="decision-main">
+              <span class="decision-source" [title]="decision.sourceText">{{ decision.sourceText }}</span>
+              <span class="decision-arrow">→</span>
+              <span class="decision-target" [title]="decision.targetText">{{ decision.targetText }}</span>
+              <span class="decision-badges">
+                <span class="badge-scope">{{ getScopeLabel(decision) }}</span>
+                @if (isMatched(decision)) {
+                  <span class="badge-active">●</span>
+                }
+              </span>
+            </div>
+            <!-- Reason (optional, full width) -->
+            @if (decision.reason) {
+              <p class="decision-reason">{{ decision.reason }}</p>
+            }
+          </div>
+        } @empty {
+          <div class="dropdown-empty">No decisions found</div>
+        }
+      </div>
+    </div>
+  }
+</div>

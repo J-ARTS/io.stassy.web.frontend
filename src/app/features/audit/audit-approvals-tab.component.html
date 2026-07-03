@@ -1,0 +1,219 @@
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+            <!-- Search Box -->
+            <div class="search-box">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                </svg>
+                <input
+                    type="text"
+                    class="search-input"
+                    placeholder="Search approvals..."
+                    [ngModel]="searchQuery()"
+                    (ngModelChange)="onSearchChange($event)"
+                />
+                @if (searchQuery()) {
+                    <button class="search-clear" (click)="clearSearch()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 6L6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                }
+            </div>
+
+            <div class="filter-dropdowns">
+                <!-- Playbook Filter -->
+                <div class="filter-dropdown" [class.open]="showPlaybookDropdown()">
+                    <button class="filter-dropdown-trigger" (click)="togglePlaybookDropdown(); $event.stopPropagation()">
+                        <span class="filter-label">
+                            @if (filters().playbookKey) {
+                                {{ getPlaybookName(filters().playbookKey!) }}
+                            } @else {
+                                All Playbooks
+                            }
+                        </span>
+                        <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </button>
+                    @if (showPlaybookDropdown()) {
+                        <div class="filter-dropdown-menu" (click)="$event.stopPropagation()">
+                            <button class="filter-option" [class.active]="!filters().playbookKey" (click)="selectPlaybook('')">
+                                All Playbooks
+                                @if (!filters().playbookKey) {
+                                    <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                }
+                            </button>
+                            @for (key of uniquePlaybooks(); track key) {
+                                <button class="filter-option" [class.active]="filters().playbookKey === key" (click)="selectPlaybook(key)">
+                                    {{ getPlaybookName(key) }}
+                                    @if (filters().playbookKey === key) {
+                                        <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                    }
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <!-- Language Filter -->
+                <div class="filter-dropdown" [class.open]="showLangDropdown()">
+                    <button class="filter-dropdown-trigger" (click)="toggleLangDropdown(); $event.stopPropagation()">
+                        <span class="filter-label">
+                            @if (selectedLangPair()) {
+                                {{ getSelectedLangPairLabel() }}
+                            } @else {
+                                All Languages
+                            }
+                        </span>
+                        <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </button>
+                    @if (showLangDropdown()) {
+                        <div class="filter-dropdown-menu" (click)="$event.stopPropagation()">
+                            <button class="filter-option" [class.active]="!selectedLangPair()" (click)="selectLangPair('')">
+                                All Languages
+                                @if (!selectedLangPair()) {
+                                    <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                }
+                            </button>
+                            @for (pair of uniqueLangPairs(); track pair.source + pair.target) {
+                                <button class="filter-option" [class.active]="selectedLangPair() === pair.source + '-' + pair.target" (click)="selectLangPair(pair.source + '-' + pair.target)">
+                                    {{ formatLangPair(pair.source, pair.target) }}
+                                    @if (selectedLangPair() === pair.source + '-' + pair.target) {
+                                        <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                    }
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Info -->
+        <div class="results-info">
+            {{ paginatedData().total }} translation{{ paginatedData().total !== 1 ? 's' : '' }} approved
+            @if (paginatedData().totalPages > 1) {
+                <span class="page-info">· Page {{ currentPage() }} of {{ paginatedData().totalPages }}</span>
+            }
+        </div>
+
+        <!-- Approval Cards -->
+        @if (paginatedData().items.length === 0) {
+            <div class="empty-state">
+                <div class="empty-illustration success">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h2 class="empty-headline">No approvals yet</h2>
+                <p class="empty-description">
+                    Approved translations will appear here. Each approval represents
+                    a quality-checked translation ready for production.
+                </p>
+            </div>
+        } @else {
+            <div class="approvals-list">
+                @for (item of paginatedData().items; track item.id) {
+                    <article class="approval-card" [class.expanded]="expandedItem() === item.id">
+                        <header class="approval-header" (click)="toggleExpand(item.id)">
+                            <div class="approval-icon">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M9 12l2 2 4-4"/>
+                                </svg>
+                            </div>
+
+                            <div class="approval-content">
+                                <div class="approval-meta">
+                                    <span class="playbook-tag">{{ getPlaybookName(item.playbookKey) }}</span>
+                                    <span class="lang-pair">
+                                        {{ formatLangName(item.sourceLang) }}
+                                        <span class="arrow">→</span>
+                                        {{ formatLangName(item.targetLang) }}
+                                    </span>
+                                </div>
+                                <p class="approval-excerpt">"{{ truncate(item.finalSourceText, 100) }}"</p>
+                            </div>
+
+                            <div class="approval-aside">
+                                <div class="approver">
+                                    <span class="avatar">{{ getInitials(item.approvedByName) }}</span>
+                                    <span class="name">{{ item.approvedByName || 'Unknown' }}</span>
+                                </div>
+                                <time class="timestamp">{{ formatRelativeTime(item.approvedAt) }}</time>
+                            </div>
+
+                            <button class="expand-toggle" [attr.aria-expanded]="expandedItem() === item.id">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
+                        </header>
+
+                        @if (expandedItem() === item.id) {
+                            <div class="approval-body">
+                                <div class="text-comparison">
+                                    <div class="text-block source">
+                                        <label>Original ({{ formatLangName(item.sourceLang) }})</label>
+                                        <p>{{ item.finalSourceText }}</p>
+                                    </div>
+                                    <div class="text-block target">
+                                        <label>Approved Translation ({{ formatLangName(item.targetLang) }})</label>
+                                        <p>{{ item.finalTargetText }}</p>
+                                    </div>
+                                </div>
+
+                                <div class="approval-details">
+                                    <div class="detail-item">
+                                        <span class="detail-label">Approved</span>
+                                        <span class="detail-value">{{ formatFullDate(item.approvedAt) }}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-label">Playbook Version</span>
+                                        <span class="detail-value">v{{ item.playbookVersion }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+
+            <!-- Pagination -->
+            @if (paginatedData().totalPages > 1) {
+                <div class="pagination">
+                    <button
+                        class="page-btn"
+                        [disabled]="currentPage() === 1"
+                        (click)="goToPage(currentPage() - 1)"
+                    >
+                        ← Previous
+                    </button>
+                    <div class="page-numbers">
+                        @for (page of visiblePages(); track page) {
+                            @if (page === -1) {
+                                <span class="page-ellipsis">...</span>
+                            } @else {
+                                <button
+                                    class="page-num"
+                                    [class.active]="page === currentPage()"
+                                    (click)="goToPage(page)"
+                                >
+                                    {{ page }}
+                                </button>
+                            }
+                        }
+                    </div>
+                    <button
+                        class="page-btn"
+                        [disabled]="currentPage() === paginatedData().totalPages"
+                        (click)="goToPage(currentPage() + 1)"
+                    >
+                        Next →
+                    </button>
+                </div>
+            }
+        }

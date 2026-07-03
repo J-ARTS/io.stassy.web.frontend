@@ -1,0 +1,1541 @@
+openapi: 3.0.3
+info:
+  title: STASSY Workspace API
+  description: |
+    API specification for the Workspace module of the STASSY Translation Studio application.
+
+    This API enables management of:
+    - Workspaces (organizations/teams)
+    - Team members and invitations
+    - Reviewer assignments (playbooks & language pairs)
+    - Activity logging and retrieval
+    - Usage statistics
+
+    ## Authentication
+    All endpoints require a valid Bearer Token in the Authorization header.
+
+    ## Error Handling
+    All endpoints follow a consistent error format (see Error schema).
+  version: 1.0.0
+  contact:
+    name: STASSY Development Team
+
+servers:
+  - url: https://api.stassy.io/v1
+    description: Production Server
+  - url: https://staging-api.stassy.io/v1
+    description: Staging Server
+  - url: http://localhost:3000/v1
+    description: Local Development
+
+tags:
+  - name: Workspace
+    description: Workspace management (CRUD)
+  - name: Members
+    description: Team members and invitations
+  - name: Reviewers
+    description: Reviewer assignments and permissions
+  - name: Activities
+    description: Activity logging and feed
+  - name: Usage
+    description: Usage statistics and limits
+
+paths:
+  # ============================================================================
+  # WORKSPACE ENDPOINTS
+  # ============================================================================
+  /workspaces/{workspaceId}:
+    get:
+      tags:
+        - Workspace
+      summary: Get workspace
+      description: Returns the details of a workspace, including plan information and usage data.
+      operationId: getWorkspace
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: Workspace successfully retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Workspace
+      summary: Update workspace
+      description: Updates the basic data of a workspace (name, logo). Only for owners and admins.
+      operationId: updateWorkspace
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceUpdateRequest'
+      responses:
+        '200':
+          description: Workspace successfully updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================================
+  # MEMBER ENDPOINTS
+  # ============================================================================
+  /workspaces/{workspaceId}/members:
+    get:
+      tags:
+        - Members
+      summary: Get all members
+      description: |
+        Returns all members of a workspace (active + pending).
+        Supports filtering by status and searching by name/email.
+      operationId: getMembers
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: status
+          in: query
+          description: Filter by member status
+          schema:
+            type: string
+            enum: [active, pending, all]
+            default: all
+        - name: search
+          in: query
+          description: Search by name or email
+          schema:
+            type: string
+        - name: role
+          in: query
+          description: Filter by role
+          schema:
+            $ref: '#/components/schemas/MemberRole'
+        - name: canReview
+          in: query
+          description: Filter by reviewer status
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Member list successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkspaceMember'
+                  total:
+                    type: integer
+                    description: Total number of members
+                  activeCount:
+                    type: integer
+                    description: Number of active members
+                  pendingCount:
+                    type: integer
+                    description: Number of pending invitations
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /workspaces/{workspaceId}/members/invite:
+    post:
+      tags:
+        - Members
+      summary: Invite member
+      description: |
+        Invites one or more new members via email.
+        Creates pending member entries and sends invitation emails.
+        Logs 'member_invited' activity.
+      operationId: inviteMember
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteMemberRequest'
+      responses:
+        '201':
+          description: Invitation(s) successfully sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invitedMembers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkspaceMember'
+                  message:
+                    type: string
+                    example: "3 invitations successfully sent"
+        '400':
+          description: Invalid request (e.g., invalid email)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Conflict (email already invited or member)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /workspaces/{workspaceId}/members/{memberId}:
+    get:
+      tags:
+        - Members
+      summary: Get single member
+      description: Returns the details of a specific member.
+      operationId: getMember
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '200':
+          description: Member successfully retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Members
+      summary: Remove member
+      description: |
+        Removes a member from the workspace.
+        Logs 'member_removed' activity.
+        Owners cannot be removed.
+      operationId: removeMember
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '204':
+          description: Member successfully removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: No permission (e.g., attempt to remove owner)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /workspaces/{workspaceId}/members/{memberId}/role:
+    put:
+      tags:
+        - Members
+      summary: Change member role
+      description: |
+        Changes the role of a member (admin ↔ member).
+        Owner role cannot be changed.
+        Logs 'member_role_changed' activity.
+      operationId: updateMemberRole
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - role
+              properties:
+                role:
+                  $ref: '#/components/schemas/MemberRole'
+      responses:
+        '200':
+          description: Role successfully changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMember'
+        '400':
+          description: Invalid role or attempt to change owner role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /workspaces/{workspaceId}/members/{memberId}/resend-invitation:
+    post:
+      tags:
+        - Members
+      summary: Resend invitation
+      description: Resends the invitation email to a pending member.
+      operationId: resendInvitation
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '200':
+          description: Invitation successfully resent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Invitation resent to max@example.com"
+        '400':
+          description: Member is not in pending status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /workspaces/{workspaceId}/members/{memberId}/cancel-invitation:
+    post:
+      tags:
+        - Members
+      summary: Cancel invitation
+      description: Cancels a pending invitation and removes the pending member.
+      operationId: cancelInvitation
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '204':
+          description: Invitation successfully cancelled
+        '400':
+          description: Member is not in pending status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================================
+  # REVIEWER ENDPOINTS
+  # ============================================================================
+  /workspaces/{workspaceId}/members/{memberId}/reviewer-status:
+    put:
+      tags:
+        - Reviewers
+      summary: Toggle reviewer status
+      description: |
+        Enables or disables the reviewer status of a member.
+        Logs 'member_reviewer_changed' activity.
+      operationId: toggleReviewerStatus
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - canReview
+              properties:
+                canReview:
+                  type: boolean
+                  description: New reviewer status
+      responses:
+        '200':
+          description: Reviewer status successfully changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /workspaces/{workspaceId}/members/{memberId}/playbooks:
+    get:
+      tags:
+        - Reviewers
+      summary: Get assigned playbooks
+      description: Returns the list of playbook keys for which the member is assigned as a reviewer.
+      operationId: getMemberPlaybooks
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '200':
+          description: Playbook assignments successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  playbookKeys:
+                    type: array
+                    items:
+                      type: string
+                    example: ["voltex-sports-de", "voltex-marketing-fr"]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Reviewers
+      summary: Update playbook assignments
+      description: Replaces the complete list of playbook assignments for a reviewer.
+      operationId: updateMemberPlaybooks
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - playbookKeys
+              properties:
+                playbookKeys:
+                  type: array
+                  items:
+                    type: string
+                  description: Complete list of playbook keys to assign
+      responses:
+        '200':
+          description: Playbook assignments successfully updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMember'
+        '400':
+          description: Invalid playbook keys
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /workspaces/{workspaceId}/members/{memberId}/playbooks/{playbookKey}:
+    post:
+      tags:
+        - Reviewers
+      summary: Assign playbook
+      description: Adds a single playbook to the reviewer assignment.
+      operationId: assignPlaybook
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+        - name: playbookKey
+          in: path
+          required: true
+          description: Key of the playbook to assign
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Playbook successfully assigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMember'
+        '400':
+          description: Invalid playbook key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Playbook already assigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - Reviewers
+      summary: Unassign playbook
+      description: Removes a single playbook from the reviewer assignment.
+      operationId: unassignPlaybook
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+        - name: playbookKey
+          in: path
+          required: true
+          description: Key of the playbook to remove
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Playbook assignment successfully removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /workspaces/{workspaceId}/members/{memberId}/language-pairs:
+    get:
+      tags:
+        - Reviewers
+      summary: Get assigned language pairs
+      description: Returns the list of language pairs for which the member is assigned as a reviewer.
+      operationId: getMemberLanguagePairs
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '200':
+          description: Language pair assignments successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  languagePairs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LanguagePair'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Reviewers
+      summary: Update language pair assignments
+      description: Replaces the complete list of language pair assignments for a reviewer.
+      operationId: updateMemberLanguagePairs
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - languagePairs
+              properties:
+                languagePairs:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/LanguagePair'
+                  description: Complete list of language pairs to assign
+      responses:
+        '200':
+          description: Language pair assignments successfully updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMember'
+        '400':
+          description: Invalid language codes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /workspaces/{workspaceId}/members/{memberId}/language-pairs/{source}/{target}:
+    post:
+      tags:
+        - Reviewers
+      summary: Assign language pair
+      description: Adds a single language pair to the reviewer assignment.
+      operationId: assignLanguagePair
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+        - name: source
+          in: path
+          required: true
+          description: Source language (ISO 639-1 code)
+          schema:
+            type: string
+            example: EN
+        - name: target
+          in: path
+          required: true
+          description: Target language (ISO 639-1 code)
+          schema:
+            type: string
+            example: DE
+      responses:
+        '200':
+          description: Language pair successfully assigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMember'
+        '400':
+          description: Invalid language code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Language pair already assigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - Reviewers
+      summary: Unassign language pair
+      description: Removes a single language pair from the reviewer assignment.
+      operationId: unassignLanguagePair
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MemberId'
+        - name: source
+          in: path
+          required: true
+          description: Source language (ISO 639-1 code)
+          schema:
+            type: string
+            example: EN
+        - name: target
+          in: path
+          required: true
+          description: Target language (ISO 639-1 code)
+          schema:
+            type: string
+            example: DE
+      responses:
+        '200':
+          description: Language pair assignment successfully removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================================
+  # ACTIVITY ENDPOINTS
+  # ============================================================================
+  /workspaces/{workspaceId}/activities:
+    get:
+      tags:
+        - Activities
+      summary: Get activities
+      description: |
+        Returns the activity history of the workspace.
+        Supports filtering by category and pagination.
+      operationId: getActivities
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: category
+          in: query
+          description: Filter by activity category
+          schema:
+            type: string
+            enum: [all, translation, memory, playbook, team]
+            default: all
+        - name: type
+          in: query
+          description: Filter by specific activity type
+          schema:
+            $ref: '#/components/schemas/ActivityType'
+        - name: actorUserId
+          in: query
+          description: Filter by actor user
+          schema:
+            type: string
+        - name: limit
+          in: query
+          description: Maximum number of results
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          description: Offset for pagination
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: from
+          in: query
+          description: Start date (ISO 8601)
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: End date (ISO 8601)
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Activities successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  activities:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkspaceActivity'
+                  total:
+                    type: integer
+                    description: Total number of activities (for pagination)
+                  hasMore:
+                    type: boolean
+                    description: Indicates whether more activities are available
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags:
+        - Activities
+      summary: Log activity
+      description: |
+        Creates a new activity entry.
+        Called internally by other operations, but can also be used directly.
+      operationId: logActivity
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogActivityRequest'
+      responses:
+        '201':
+          description: Activity successfully logged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceActivity'
+        '400':
+          description: Invalid activity data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================================
+  # USAGE ENDPOINTS
+  # ============================================================================
+  /workspaces/{workspaceId}/usage:
+    get:
+      tags:
+        - Usage
+      summary: Get usage statistics
+      description: |
+        Returns the current usage statistics of the workspace.
+        Includes word usage, member count, and plan limits.
+      operationId: getUsageStats
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: Usage statistics successfully retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /workspaces/{workspaceId}/usage/words:
+    post:
+      tags:
+        - Usage
+      summary: Increment word counter
+      description: |
+        Increases the word counter of the workspace by the specified amount.
+        Called after each translation.
+      operationId: incrementWordCount
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - wordCount
+              properties:
+                wordCount:
+                  type: integer
+                  minimum: 1
+                  description: Number of words to add
+                  example: 150
+      responses:
+        '200':
+          description: Word counter successfully updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  wordsUsedThisMonth:
+                    type: integer
+                    description: Current word count
+                  wordLimit:
+                    type: integer
+                    description: Monthly limit
+                  percentageUsed:
+                    type: number
+                    format: float
+                    description: Percentage of limit used
+        '400':
+          description: Invalid wordCount
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: Word limit reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+# ==============================================================================
+# COMPONENTS
+# ==============================================================================
+components:
+  # ============================================================================
+  # PARAMETERS
+  # ============================================================================
+  parameters:
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      description: Unique workspace ID
+      schema:
+        type: string
+        format: uuid
+        example: "ws_abc123def456"
+
+    MemberId:
+      name: memberId
+      in: path
+      required: true
+      description: Unique member ID
+      schema:
+        type: string
+        format: uuid
+        example: "mem_xyz789"
+
+  # ============================================================================
+  # SCHEMAS
+  # ============================================================================
+  schemas:
+    # --------------------------------------------------------------------------
+    # Workspace
+    # --------------------------------------------------------------------------
+    Workspace:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - plan
+        - wordLimit
+        - wordsUsedThisMonth
+        - createdAt
+        - createdByUserId
+      properties:
+        id:
+          type: string
+          description: Unique workspace ID
+          example: "ws_abc123def456"
+        name:
+          type: string
+          description: Display name of the workspace
+          example: "VOLTEX Sports"
+        slug:
+          type: string
+          description: URL-safe identifier
+          example: "voltex-sports"
+        logoUrl:
+          type: string
+          format: uri
+          description: URL to workspace logo
+          example: "https://storage.stassy.io/logos/voltex.png"
+        plan:
+          $ref: '#/components/schemas/WorkspacePlan'
+        wordLimit:
+          type: integer
+          description: Monthly word limit
+          example: 100000
+        wordsUsedThisMonth:
+          type: integer
+          description: Words used this month
+          example: 45230
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        createdByUserId:
+          type: string
+          description: User ID of the creator
+
+    WorkspaceUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          description: New workspace name
+        logoUrl:
+          type: string
+          format: uri
+          description: New logo URL (or null to remove)
+          nullable: true
+
+    WorkspacePlan:
+      type: string
+      enum: [free, pro, enterprise]
+      description: |
+        Subscription tier of the workspace:
+        - free: 10,000 words, 2 members, 1 playbook
+        - pro: 100,000 words, 10 members, 10 playbooks
+        - enterprise: Unlimited
+
+    # --------------------------------------------------------------------------
+    # Member
+    # --------------------------------------------------------------------------
+    WorkspaceMember:
+      type: object
+      required:
+        - id
+        - userId
+        - workspaceId
+        - name
+        - email
+        - initials
+        - role
+        - status
+        - canReview
+        - reviewerPlaybooks
+        - reviewerLanguagePairs
+        - invitedAt
+        - invitedByUserId
+      properties:
+        id:
+          type: string
+          description: Unique member ID
+          example: "mem_xyz789"
+        userId:
+          type: string
+          description: Reference to user ID
+        workspaceId:
+          type: string
+          description: Reference to workspace ID
+        name:
+          type: string
+          description: Full name
+          example: "John Smith"
+        email:
+          type: string
+          format: email
+          description: Email address
+          example: "john@voltex.com"
+        avatarUrl:
+          type: string
+          format: uri
+          description: URL to profile picture
+        initials:
+          type: string
+          description: Initials for avatar fallback
+          example: "JS"
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        status:
+          $ref: '#/components/schemas/MemberStatus'
+        canReview:
+          type: boolean
+          description: Is enabled as reviewer
+        reviewerPlaybooks:
+          type: array
+          items:
+            type: string
+          description: Assigned playbook keys
+          example: ["voltex-sports-de", "voltex-marketing-fr"]
+        reviewerLanguagePairs:
+          type: array
+          items:
+            $ref: '#/components/schemas/LanguagePair'
+          description: Assigned language pairs
+        invitedAt:
+          type: string
+          format: date-time
+          description: Invitation timestamp
+        invitedByUserId:
+          type: string
+          description: User ID of the inviter
+        joinedAt:
+          type: string
+          format: date-time
+          description: Join timestamp (only for active members)
+
+    MemberRole:
+      type: string
+      enum: [owner, admin, member]
+      description: |
+        Permission level:
+        - owner: Full access, can delete workspace
+        - admin: Can manage members
+        - member: Basic access
+
+    MemberStatus:
+      type: string
+      enum: [pending, active]
+      description: |
+        Member status:
+        - pending: Invitation pending
+        - active: Has accepted invitation
+
+    InviteMemberRequest:
+      type: object
+      required:
+        - emails
+        - role
+      properties:
+        emails:
+          type: array
+          items:
+            type: string
+            format: email
+          minItems: 1
+          maxItems: 10
+          description: List of email addresses to invite
+          example: ["anna@example.com", "tom@example.com"]
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        canReview:
+          type: boolean
+          default: false
+          description: Should be invited as reviewer
+        reviewerPlaybooks:
+          type: array
+          items:
+            type: string
+          description: Initially assigned playbooks (only if canReview=true)
+        reviewerLanguagePairs:
+          type: array
+          items:
+            $ref: '#/components/schemas/LanguagePair'
+          description: Initially assigned language pairs (only if canReview=true)
+
+    # --------------------------------------------------------------------------
+    # Language Pair
+    # --------------------------------------------------------------------------
+    LanguagePair:
+      type: object
+      required:
+        - source
+        - target
+      properties:
+        source:
+          type: string
+          description: Source language (ISO 639-1 code, uppercase)
+          example: "EN"
+        target:
+          type: string
+          description: Target language (ISO 639-1 code, uppercase)
+          example: "DE"
+
+    # --------------------------------------------------------------------------
+    # Activity
+    # --------------------------------------------------------------------------
+    WorkspaceActivity:
+      type: object
+      required:
+        - id
+        - workspaceId
+        - type
+        - actorUserId
+        - actorName
+        - actorInitials
+        - metadata
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Unique activity ID
+          example: "act_123xyz"
+        workspaceId:
+          type: string
+          description: Reference to workspace ID
+        type:
+          $ref: '#/components/schemas/ActivityType'
+        actorUserId:
+          type: string
+          description: User ID of the actor
+        actorName:
+          type: string
+          description: Name of the actor
+          example: "John Smith"
+        actorInitials:
+          type: string
+          description: Initials of the actor
+          example: "JS"
+        metadata:
+          $ref: '#/components/schemas/ActivityMetadata'
+        createdAt:
+          type: string
+          format: date-time
+          description: Timestamp of the activity
+
+    ActivityType:
+      type: string
+      enum:
+        # Translation (3)
+        - translation_completed
+        - translation_approved
+        - translation_rejected
+        # Memory (4)
+        - memory_created
+        - memory_learned
+        - memory_updated
+        - import_batch_completed
+        # Playbook (2)
+        - playbook_created
+        - playbook_version_created
+        # Team (5)
+        - member_invited
+        - member_joined
+        - member_removed
+        - member_role_changed
+        - member_reviewer_changed
+      description: |
+        Activity type, grouped by category:
+        - **Translation**: translation_completed, translation_approved, translation_rejected
+        - **Memory**: memory_created, memory_learned, memory_updated, import_batch_completed
+        - **Playbook**: playbook_created, playbook_version_created
+        - **Team**: member_invited, member_joined, member_removed, member_role_changed, member_reviewer_changed
+
+    ActivityMetadata:
+      type: object
+      description: |
+        Type-specific metadata. The structure depends on the ActivityType.
+        See specific metadata schemas for details.
+      oneOf:
+        - $ref: '#/components/schemas/TranslationActivityData'
+        - $ref: '#/components/schemas/TranslationApprovalActivityData'
+        - $ref: '#/components/schemas/MemoryActivityData'
+        - $ref: '#/components/schemas/MemoryChangeActivityData'
+        - $ref: '#/components/schemas/ImportBatchActivityData'
+        - $ref: '#/components/schemas/PlaybookActivityData'
+        - $ref: '#/components/schemas/PlaybookVersionActivityData'
+        - $ref: '#/components/schemas/MemberActivityData'
+
+    TranslationActivityData:
+      type: object
+      description: Metadata for translation_completed
+      properties:
+        sourceText:
+          type: string
+          description: Source text (truncated)
+        targetText:
+          type: string
+          description: Translated text (truncated)
+        playbookKey:
+          type: string
+          description: Used playbook
+        languagePair:
+          $ref: '#/components/schemas/LanguagePair'
+        wordCount:
+          type: integer
+          description: Number of translated words
+
+    TranslationApprovalActivityData:
+      type: object
+      description: Metadata for translation_approved/rejected
+      allOf:
+        - $ref: '#/components/schemas/TranslationActivityData'
+        - type: object
+          properties:
+            approved:
+              type: boolean
+              description: Was approved (true) or rejected (false)
+            comment:
+              type: string
+              description: Optional comment from reviewer
+
+    MemoryActivityData:
+      type: object
+      description: Metadata for memory_created, memory_learned
+      properties:
+        memoryId:
+          type: string
+          description: ID of the affected memory
+        memoryName:
+          type: string
+          description: Name of the memory
+        scope:
+          type: string
+          enum: [workspace, playbook]
+          description: Scope of the memory
+        languagePair:
+          $ref: '#/components/schemas/LanguagePair'
+
+    MemoryChangeActivityData:
+      type: object
+      description: Metadata for memory_updated
+      allOf:
+        - $ref: '#/components/schemas/MemoryActivityData'
+        - type: object
+          properties:
+            changes:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                    description: Changed field
+                  oldValue:
+                    type: string
+                    description: Old value
+                  newValue:
+                    type: string
+                    description: New value
+
+    ImportBatchActivityData:
+      type: object
+      description: Metadata for import_batch_completed
+      properties:
+        entriesImported:
+          type: integer
+          description: Number of imported entries
+        memoryName:
+          type: string
+          description: Name of the target memory
+        memoryId:
+          type: string
+          description: ID of the target memory
+        fileName:
+          type: string
+          description: Name of the import file
+
+    PlaybookActivityData:
+      type: object
+      description: Metadata for playbook_created
+      properties:
+        playbookKey:
+          type: string
+          description: Unique playbook key
+        playbookName:
+          type: string
+          description: Display name of the playbook
+
+    PlaybookVersionActivityData:
+      type: object
+      description: Metadata for playbook_version_created
+      allOf:
+        - $ref: '#/components/schemas/PlaybookActivityData'
+        - type: object
+          properties:
+            version:
+              type: integer
+              description: New version number
+
+    MemberActivityData:
+      type: object
+      description: Metadata for all team-related activities
+      properties:
+        memberId:
+          type: string
+          description: ID of the affected member
+        memberName:
+          type: string
+          description: Name of the affected member
+        memberEmail:
+          type: string
+          format: email
+          description: Email of the affected member
+        role:
+          $ref: '#/components/schemas/MemberRole'
+        previousRole:
+          $ref: '#/components/schemas/MemberRole'
+        canReview:
+          type: boolean
+          description: New reviewer status (for member_reviewer_changed)
+        previousCanReview:
+          type: boolean
+          description: Previous reviewer status
+
+    LogActivityRequest:
+      type: object
+      required:
+        - type
+        - metadata
+      properties:
+        type:
+          $ref: '#/components/schemas/ActivityType'
+        metadata:
+          $ref: '#/components/schemas/ActivityMetadata'
+
+    # --------------------------------------------------------------------------
+    # Usage Stats
+    # --------------------------------------------------------------------------
+    UsageStats:
+      type: object
+      properties:
+        wordsUsedThisMonth:
+          type: integer
+          description: Words used this month
+          example: 45230
+        wordLimit:
+          type: integer
+          description: Monthly word limit
+          example: 100000
+        wordPercentage:
+          type: number
+          format: float
+          description: Percentage of word limit used
+          example: 45.23
+        memberCount:
+          type: integer
+          description: Number of active members
+          example: 7
+        memberLimit:
+          type: integer
+          description: Maximum number of members
+          example: 10
+        memberPercentage:
+          type: number
+          format: float
+          description: Percentage of member slots used
+          example: 70.0
+        playbookCount:
+          type: integer
+          description: Number of created playbooks
+          example: 5
+        playbookLimit:
+          type: integer
+          description: Maximum number of playbooks
+          example: 10
+        playbookPercentage:
+          type: number
+          format: float
+          description: Percentage of playbook slots used
+          example: 50.0
+        memoryCount:
+          type: integer
+          description: Number of stored memories
+          example: 1250
+        billingPeriodStart:
+          type: string
+          format: date
+          description: Start of the current billing period
+        billingPeriodEnd:
+          type: string
+          format: date
+          description: End of the current billing period
+
+    # --------------------------------------------------------------------------
+    # Error
+    # --------------------------------------------------------------------------
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: Error code for programmatic handling
+          example: "MEMBER_NOT_FOUND"
+        message:
+          type: string
+          description: Human-readable error description
+          example: "The specified member was not found."
+        details:
+          type: object
+          additionalProperties: true
+          description: Additional error details
+
+  # ============================================================================
+  # RESPONSES
+  # ============================================================================
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "VALIDATION_ERROR"
+            message: "The request contains invalid data."
+            details:
+              field: "email"
+              error: "Invalid email format"
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "UNAUTHORIZED"
+            message: "Authentication required."
+
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "FORBIDDEN"
+            message: "You do not have permission for this action."
+
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: "NOT_FOUND"
+            message: "The requested resource was not found."
+
+  # ============================================================================
+  # SECURITY
+  # ============================================================================
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for authentication
+
+# Global security requirement
+security:
+  - BearerAuth: []

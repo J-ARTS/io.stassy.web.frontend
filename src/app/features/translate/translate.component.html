@@ -1,0 +1,530 @@
+<div class="translate-page animate-fade-in">
+
+      <!-- Rejection Notifications -->
+      @for (rejection of rejectedTranslations(); track rejection.id) {
+        <div class="rejection-banner">
+          <div class="rejection-banner-content">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M15 9l-6 6M9 9l6 6"/>
+            </svg>
+            <div class="rejection-banner-text">
+              <strong>Translation rejected</strong>
+              @if (rejection.rejectionReason) {
+                <span> — {{ rejection.rejectionReason }}</span>
+              }
+              <span class="rejection-preview">{{ rejection.sourceText.length > 60 ? rejection.sourceText.substring(0, 60) + '...' : rejection.sourceText }}</span>
+            </div>
+          </div>
+          <button class="rejection-dismiss" (click)="dismissRejection(rejection.id)" title="Dismiss and allow re-submission">Dismiss</button>
+        </div>
+      }
+
+      <!-- Workspace Row: translation panels + context panel -->
+      <div class="workspace-row">
+
+      <!-- Unified Translation Card (brand book) -->
+      <div class="translate-card">
+
+      <!-- Translation Panels -->
+      <div class="panels-container">
+    <!-- Source Panel -->
+    <div class="panel">
+      <!-- Brand-book inline label: SOURCE EN -->
+      <div class="panel-inline-label">
+        <span class="pil-label">Source</span>
+        <span class="pil-lang">{{ ts.sourceLanguage()?.code || 'EN' }}</span>
+      </div>
+
+      <!-- Hidden controls (kept for keyboard shortcut wiring) -->
+      <div class="hidden-controls" aria-hidden="true">
+        <app-language-selector
+          [selectedLanguage]="ts.sourceLanguage()"
+          [languages]="ts.languages()"
+          variant="source"
+          (languageSelected)="selectSourceLanguage($event)" />
+        <app-voice-selector
+          [selectedVoice]="ts.selectedVoice()"
+          [systemVoices]="systemVoices()"
+          [userVoices]="userVoices()"
+          (voiceSelected)="selectVoice($event)" />
+      </div>
+
+      <!-- Source Input: Textarea (editing mode) or Aligned View (after alignment) -->
+      @if (alignment.hasAlignment()) {
+        <!-- Aligned Source View — shows word spans with hover highlighting -->
+        <div
+          class="input-premium aligned-view"
+          role="textbox"
+          aria-label="Source text (aligned)"
+          [appScrollSync]="outputArea"
+          (mouseover)="onAlignedWordHover($event)"
+          (mouseleave)="onAlignedWordLeave()"
+          (click)="onSourceAlignedClick()"
+          [innerHTML]="renderedSourceAligned()">
+        </div>
+      } @else {
+        <!-- Normal Textarea (no alignment yet) -->
+        <textarea
+          #sourceTextarea
+          class="input-premium"
+          aria-label="Source text"
+          placeholder="Begin typing or paste your content here..."
+          [value]="ts.sourceText()"
+          (input)="onSourceInput($event)"
+          (paste)="onTextareaPaste()"
+          (keydown)="onTextareaKeydown($event)"
+          (click)="onTextareaClick()"
+          [appScrollSync]="outputArea"
+        ></textarea>
+      }
+
+      <!-- Stats footer (chars / limit + small file icon) -->
+      <div class="panel-stats-footer">
+        <span class="psf-count">{{ ts.sourceText().length }} / 120</span>
+        <button class="psf-icon-btn" type="button" title="Upload document" (click)="ui.openUploadModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Brand-book subtle arrow (click to swap languages) -->
+    <div class="swap-container">
+      <button class="swap-arrow" title="Swap languages" (click)="swapLanguages()" aria-label="Swap languages">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+          <path d="M5 12h14m-5-5l5 5-5 5"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Target Panel -->
+    <div class="panel panel-target">
+      <!-- Brand-book inline label: TRANSLATION DE + Base translation dropdown -->
+      <div class="panel-inline-label panel-inline-label--target">
+        <div class="pil-group">
+          <span class="pil-label">Translation</span>
+          <span class="pil-lang">{{ ts.targetLanguage()?.code || 'DE' }}</span>
+        </div>
+        <button class="pil-base-translation" type="button" title="Translation mode">
+          <span>Base translation</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
+
+      <!-- Hidden target language selector (kept for keyboard shortcut wiring) -->
+      <div class="hidden-controls" aria-hidden="true">
+        <app-language-selector
+          [selectedLanguage]="ts.targetLanguage()"
+          [languages]="ts.languages()"
+          [disabledCode]="ts.sourceLanguage()?.code || null"
+          variant="target"
+          defaultCode="DE"
+          defaultName="German"
+          (languageSelected)="selectTargetLanguage($event)" />
+      </div>
+
+      <!-- Output Area -->
+      <div
+        #outputArea
+        class="output-area"
+        role="region"
+        aria-label="Translation output"
+        aria-live="polite"
+        [class.is-translating]="ts.isTranslating()"
+        [class.has-result]="ts.translatedText()"
+        (click)="onOutputClick($event)"
+        (mouseup)="onOutputMouseup($event)"
+        (mouseover)="onAlignedWordHover($event)"
+        (mouseleave)="onAlignedWordLeave()">
+        @if (ts.isTranslating()) {
+          <div class="translation-loading">
+            <!-- Progress Bar (real % from BullMQ) or indeterminate -->
+            @if (ts.translationProgress(); as progress) {
+              <div class="translation-progress-bar">
+                <div class="translation-progress-fill" [style.width.%]="progress.percent"></div>
+              </div>
+              <div class="translation-progress-info">
+                <span class="translation-progress-stage">{{ progress.message }}</span>
+              </div>
+            } @else {
+              <div class="loading-light-bar"></div>
+              <div class="translation-progress-info">
+                <span class="translation-progress-stage">Translating...</span>
+              </div>
+            }
+
+            <!-- Shimmer Skeleton Lines -->
+            <div class="shimmer-skeleton">
+              <div class="shimmer-line" style="width: 92%"></div>
+              <div class="shimmer-line" style="width: 78%"></div>
+              <div class="shimmer-line" style="width: 85%"></div>
+              <div class="shimmer-line" style="width: 64%"></div>
+              <div class="shimmer-line" style="width: 88%"></div>
+              <div class="shimmer-line" style="width: 52%"></div>
+            </div>
+          </div>
+        } @else if (ts.errorMessage()) {
+          <div class="error-state">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 8v4m0 4h.01"/>
+            </svg>
+            <div class="error-content">
+              <span class="error-title">Translation failed</span>
+              <span class="error-message">{{ ts.errorMessage() }}</span>
+            </div>
+            <div class="error-actions">
+              @if (ts.error()?.retryable) {
+                <button class="error-retry-btn" (click)="translate()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 4v6h6M23 20v-6h-6"/>
+                    <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+                  </svg>
+                  Retry
+                </button>
+              }
+              <button class="error-copy-btn" (click)="copySourceText()">Copy Source</button>
+            </div>
+          </div>
+        } @else if (ts.translatedText()) {
+          <!-- Rendered output with text markers (when insights enabled) -->
+          <div class="output-text" [innerHTML]="renderedOutput()"></div>
+
+          <!-- Record Match Badge -->
+          @if (recordMatchInfo()) {
+            <div class="record-match-badge">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 6L9 17l-5-5"/>
+              </svg>
+              <span>Matched from memory</span>
+              <span class="match-layer">{{ recordMatchInfo()!.matchLayer }}</span>
+            </div>
+          }
+
+          <!-- Marker Popup (appears when user clicks a text marker) -->
+          @if (activeMarker()) {
+            <app-marker-popup
+              [marker]="activeMarker()!"
+              [markerText]="activeMarkerText()"
+              [position]="markerPopupPosition()"
+              (closed)="closeMarkerPopup()"
+            />
+          }
+        } @else {
+          <p class="output-placeholder">Your translation will appear here...</p>
+        }
+      </div>
+
+      <!-- Insights Panel (below output, when enabled and data available) -->
+      @if (ui.insightsEnabled() && ts.insightsResult()) {
+        <div class="insights-panel animate-fade-in">
+          <!-- Score Overview -->
+          <div class="insights-scores">
+            <div class="insights-score-main">
+              <span class="score-value" [class.score-high]="qualityScore()! >= 80" [class.score-medium]="qualityScore()! >= 60 && qualityScore()! < 80" [class.score-low]="qualityScore()! < 60">{{ qualityScore() }}</span>
+              <span class="score-label">Quality</span>
+            </div>
+            <!-- Brand SQF Quality System (p.12) — 5 quality dimensions -->
+            <div class="insights-score-dimensions">
+              @for (d of qualityDimensions(); track d.key) {
+                <div class="dimension-score">
+                  <span class="dim-value">{{ d.score }}</span>
+                  <span class="dim-label">{{ d.label }}</span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Issues -->
+          @if (insightIssues().length > 0) {
+            <div class="insights-issues">
+              <div class="insights-section-label">Issues</div>
+              @for (issue of insightIssues(); track issue.message) {
+                <div class="insight-issue" [class]="'issue-' + issue.severity">
+                  <span class="issue-severity">{{ issue.severity }}</span>
+                  <span class="issue-message">{{ issue.message }}</span>
+                  @if (issue.suggestion) {
+                    <span class="issue-suggestion">{{ issue.suggestion }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Suggestions -->
+          @if (insightSuggestions(); as suggestions) {
+            @if (suggestions.sentences.length || suggestions.words.length) {
+              <div class="insights-suggestions">
+                <div class="insights-section-label">Suggestions</div>
+                @for (sent of suggestions.sentences; track sent.original) {
+                  <div class="insight-suggestion">
+                    <span class="suggestion-original">{{ sent.original }}</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-7-7l7 7-7 7"/></svg>
+                    <span class="suggestion-replacement">{{ sent.suggested }}</span>
+                    <span class="suggestion-reason">{{ sent.reason }}</span>
+                  </div>
+                }
+                @for (word of suggestions.words; track word.original) {
+                  <div class="insight-suggestion suggestion-word">
+                    <span class="suggestion-original">{{ word.original }}</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14m-7-7l7 7-7 7"/></svg>
+                    <span class="suggestion-replacement">{{ word.suggested }}</span>
+                    <span class="suggestion-reason">{{ word.reason }}</span>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+      <!-- Brand Insights System (p.13) — 5 insight indicators below translation -->
+      <div class="insight-chips">
+        @for (chip of insightChips(); track chip.key) {
+          <div class="insight-chip">
+            <span class="ic-icon" [innerHTML]="sanitizeIcon(chip.icon)"></span>
+            <span class="ic-text">
+              <span class="ic-label">{{ chip.label }}</span>
+              <span class="ic-value">{{ chip.value }}</span>
+            </span>
+            <span class="ic-pct">{{ chip.score }}%</span>
+          </div>
+        }
+      </div>
+
+      <!-- Brand Interaction Layer (p.11) — Primary Actions with title + subtitle -->
+      <div class="action-cards">
+        <button class="action-card"
+                [disabled]="!ts.translatedText() || alreadySubmittedForReview()"
+                (click)="submitForReview()">
+          <span class="ac-icon ac-icon--check" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6L9 17l-5-5"/>
+            </svg>
+          </span>
+          <span class="ac-text">
+            <span class="ac-title">Accept</span>
+            <span class="ac-subtitle">Move forward</span>
+          </span>
+        </button>
+
+        <button class="action-card"
+                [disabled]="!ts.sourceText()"
+                (click)="translate()">
+          <span class="ac-icon ac-icon--sparkle" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 1.5 L13.6 10.4 L22.5 12 L13.6 13.6 L12 22.5 L10.4 13.6 L1.5 12 L10.4 10.4 Z"/>
+            </svg>
+          </span>
+          <span class="ac-text">
+            <span class="ac-title">Improve</span>
+            <span class="ac-subtitle">Refine output</span>
+          </span>
+        </button>
+
+        <button class="action-card"
+                [disabled]="!ts.translatedText()"
+                (click)="submitForReview()">
+          <!-- Record formed mark — concentric copper rings (Brand signature) -->
+          <span class="ac-icon ac-icon--rings" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="14" stroke="rgba(184,115,51,0.14)" stroke-width="1"/>
+              <circle cx="16" cy="16" r="10" stroke="rgba(184,115,51,0.22)" stroke-width="1"/>
+              <circle cx="16" cy="16" r="6"  stroke="rgba(184,115,51,0.4)"  stroke-width="1"/>
+              <circle cx="16" cy="16" r="2.5" fill="var(--copper-400)"/>
+            </svg>
+          </span>
+          <span class="ac-text">
+            <span class="ac-title">Record formed</span>
+            <span class="ac-subtitle">Capture intelligence</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Status row inside card -->
+      <div class="card-status">
+        <div class="cs-left">
+          <span class="cs-item cs-item-accent">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5 L13.6 10.4 L22.5 12 L13.6 13.6 L12 22.5 L10.4 13.6 L1.5 12 L10.4 10.4 Z"/></svg>
+            Record applied
+          </span>
+          <span class="cs-item cs-item-success">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+            Learned from this context
+          </span>
+        </div>
+        <button class="cs-undo" type="button">
+          Undo
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+        </button>
+      </div>
+
+      </div><!-- /translate-card -->
+
+      <!-- Context Panel (brand book: Domain, Content Type, Tone, Audience, Decision Insight, Records) -->
+      <aside class="context-panel">
+        <div class="cp-section-label">
+          <span>Context</span>
+          <button class="cp-collapse" title="Collapse">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="cp-field">
+          <div class="cp-key">Domain</div>
+          <div class="cp-value">{{ ts.selectedVoice()?.name || 'Sports Brand' }}</div>
+        </div>
+
+        <div class="cp-field">
+          <div class="cp-key">Content Type</div>
+          <div class="cp-value">Campaign</div>
+        </div>
+
+        <div class="cp-field">
+          <div class="cp-key">Tone of Voice</div>
+          <div class="cp-value cp-value-accent" [title]="ts.selectedVoice()?.description || ''">{{ toneLabel() }}</div>
+        </div>
+
+        <div class="cp-field">
+          <div class="cp-key">Audience</div>
+          <div class="cp-value">Active Lifestyle</div>
+        </div>
+
+        <div class="cp-divider"></div>
+        <div class="cp-mini-label">
+          <span>Insights</span>
+          <span class="cp-type-badge">{{ activeInsightTypeLabel() }}</span>
+        </div>
+
+        <!-- Brand Insights System (p.13) — 5 insight type pills -->
+        <div class="cp-insight-types">
+          @for (t of insightTypes(); track t.key) {
+            <button class="cp-itype" type="button"
+                    [class.cp-itype--active]="t.key === activeInsightType()"
+                    [title]="t.label"
+                    (click)="activeInsightType.set(t.key)">
+              <span class="cp-itype-icon" [innerHTML]="sanitizeIcon(t.icon)"></span>
+            </button>
+          }
+        </div>
+
+        <div class="cp-insight">
+          <svg class="cp-insight-mark" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M12 1.5 L13.6 10.4 L22.5 12 L13.6 13.6 L12 22.5 L10.4 13.6 L1.5 12 L10.4 10.4 Z"/></svg>
+          <p>
+            @if (activeInsightCopy(); as copy) {
+              {{ copy }}
+            } @else if (qualityScore() !== null) {
+              Quality {{ qualityScore() }}/100 —
+              @if (qualityScore()! >= 80) {
+                aligned with your tone and ready to use.
+              } @else if (qualityScore()! >= 60) {
+                broadly on-brand. Review the highlighted segments.
+              } @else {
+                review suggested — voice signals don't fully match yet.
+              }
+            } @else {
+              Using &ldquo;einsetzt&rdquo; aligns with your energetic tone and matches past success.
+            }
+          </p>
+        </div>
+
+        <div class="cp-divider"></div>
+        <div class="cp-mini-label">
+          <span>Similar in your records</span>
+          <a class="cp-view-all" href="/records">View all</a>
+        </div>
+
+        @if (insightSuggestions()?.sentences?.length || insightSuggestions()?.words?.length) {
+          @for (s of (insightSuggestions()?.sentences || []).slice(0, 2); track s.original) {
+            <div class="cp-record">
+              <div class="cp-record-head">
+                <div class="cp-record-body">
+                  <div class="cp-record-text">{{ s.suggested }}</div>
+                  <div class="cp-record-sub">R-1321</div>
+                </div>
+                <span class="cp-record-meta">94%</span>
+              </div>
+              <div class="cp-record-bar"><span class="cp-record-bar-fill" style="width: 94%"></span></div>
+            </div>
+          }
+          @for (w of (insightSuggestions()?.words || []).slice(0, 2); track w.original) {
+            <div class="cp-record">
+              <div class="cp-record-head">
+                <div class="cp-record-body">
+                  <div class="cp-record-text">{{ w.suggested }}</div>
+                  <div class="cp-record-sub">R-1763</div>
+                </div>
+                <span class="cp-record-meta">92%</span>
+              </div>
+              <div class="cp-record-bar"><span class="cp-record-bar-fill" style="width: 92%"></span></div>
+            </div>
+          }
+        } @else {
+          <div class="cp-record">
+            <div class="cp-record-head">
+              <div class="cp-record-body">
+                <div class="cp-record-text">Energie managen</div>
+                <div class="cp-record-sub">R-1321</div>
+              </div>
+              <span class="cp-record-meta">94%</span>
+            </div>
+            <div class="cp-record-bar"><span class="cp-record-bar-fill" style="width: 94%"></span></div>
+          </div>
+          <div class="cp-record">
+            <div class="cp-record-head">
+              <div class="cp-record-body">
+                <div class="cp-record-text">Energie optimal nutzen</div>
+                <div class="cp-record-sub">R-1763</div>
+              </div>
+              <span class="cp-record-meta">92%</span>
+            </div>
+            <div class="cp-record-bar"><span class="cp-record-bar-fill" style="width: 92%"></span></div>
+          </div>
+        }
+      </aside>
+      </div><!-- /workspace-row -->
+
+  <!-- Submission Success Note -->
+  @if (alreadySubmittedForReview()) {
+    <div class="submit-success-note">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 6L9 17l-5-5"/>
+      </svg>
+      Translation sent to review pipeline. Edit the text to submit a new version.
+    </div>
+  }
+
+</div>
+
+<!-- Selection Popup (AI Alternatives) -->
+@if (selectionPopup.toolbarVisible() || selectionPopup.panelOpen()) {
+  <app-selection-popup
+    [containerRect]="outputContainerRect()"
+    [sourceText]="ts.sourceText()"
+    [targetText]="ts.translatedText()"
+    [playbookKey]="selectedPlaybookKey() || 'tone-stassy-native'"
+    [sourceLang]="ts.sourceLanguage()?.code || 'en'"
+    [targetLang]="ts.targetLanguage()?.code || 'de'"
+    (alternativeSelected)="onAlternativeSelected($event)"
+  />
+}
+
+<!-- History Panel (Slide-out) -->
+<app-history-panel
+  [show]="ui.showHistoryPanel()"
+  [historyService]="historyService"
+  (closed)="ui.closeHistoryPanel()"
+  (entryRestored)="restoreFromHistory($event)">
+</app-history-panel>
+
+<!-- Upload Modal -->
+<app-upload-modal
+  [show]="ui.showUploadModal()"
+  (textLoaded)="onUploadTextLoaded($event)"
+  (closed)="ui.closeUploadModal()">
+</app-upload-modal>

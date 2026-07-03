@@ -1,0 +1,251 @@
+<section class="step-section words-terms-step">
+    <!-- 1. Key Vocabulary -->
+    <div class="subsection words-design-section words-design-section--key">
+        <div class="words-design-hero">
+            <div class="words-design-intro">
+                <span class="words-section-number">01</span>
+                <h3>Key Vocabulary</h3>
+                <p>Words and phrases that define your playbook language.</p>
+            </div>
+
+            <aside class="words-design-why" aria-label="Why this matters">
+                <span class="words-why-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m12 3 2.1 5.9 5.9 2.1-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1L12 3Z"/>
+                    </svg>
+                </span>
+                <div>
+                    <strong>Why this matters</strong>
+                    <p>Grouped vocabulary helps reviewers see which words should consistently appear in content.</p>
+                </div>
+            </aside>
+        </div>
+
+        <div class="words-design-divider" aria-hidden="true"></div>
+
+        <div class="words-design-editor-head">
+            <div>
+                <h4>Recommended language</h4>
+                <p>Create themes, then add the words and phrases that belong to each theme.</p>
+            </div>
+            <span>{{ state.form().vocabulary.recommendedPhrases.length }} categories</span>
+        </div>
+
+        <div class="messaging-grid">
+            @for (group of state.form().vocabulary.recommendedPhrases; track group.category; let gi = $index) {
+                <article class="messaging-card words-theme-card" [class.enriching]="enricher.enrichingWordThemeCategories().has(group.category)">
+                    @if (state.newSuggestionKeys().has('recommended:' + group.category)) {
+                        <span class="badge-new-suggestion">New suggestion</span>
+                    }
+                    @if (enricher.enrichingWordThemeCategories().has(group.category)) {
+                        <span class="enrichment-badge">Enriching&#x2026;</span>
+                    }
+                    <div class="messaging-card-header">
+                        <span class="words-card-number">{{ (gi + 1).toString().padStart(2, '0') }}</span>
+                        <input type="text" [ngModel]="group.category" (ngModelChange)="updateGroupCategory(gi, $event)" placeholder="Theme (e.g., Action Words)" class="category-name-input">
+                        <button type="button" class="btn-remove-card" (click)="removeRecommendedGroup(gi)" aria-label="Remove word category">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    <div class="rec-terms-area" aria-label="Recommended terms">
+                        @for (term of group.terms; track term; let ti = $index) {
+                            <span class="rec-chip">
+                                {{ term }}
+                                <button type="button" class="rec-chip-remove" (click)="removeRecommendedTerm(gi, ti)" aria-label="Remove {{ term }}">&#x00d7;</button>
+                            </span>
+                        }
+                    </div>
+                    <label class="words-inline-add">
+                        <span aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                <path d="M12 5v14"/>
+                                <path d="M5 12h14"/>
+                            </svg>
+                        </span>
+                        <input type="text" class="rec-term-add" placeholder="Add word and press Enter..." (keydown.enter)="addRecommendedTerm(gi, $event)" aria-label="Add recommended word">
+                    </label>
+                </article>
+            }
+            <label class="words-add-card">
+                <span class="words-add-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 5v14"/>
+                        <path d="M5 12h14"/>
+                    </svg>
+                </span>
+                <span class="words-add-copy">
+                    <strong>Add word category</strong>
+                    <small>e.g., Dynamic Verbs, Brand Terms</small>
+                </span>
+                <input type="text" placeholder="Type theme and press Enter..." (keydown.enter)="addCustomWordTheme($event)" aria-label="Add word theme">
+            </label>
+        </div>
+
+        <div class="words-design-guidance">
+            <span class="words-tip-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 17 0Z"/>
+                </svg>
+            </span>
+            <div>
+                <strong>Guidance</strong>
+                <p>Use short, reusable words that translators can recognize quickly in source and target content.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Forbidden Terms -->
+    <div class="subsection words-design-section words-design-section--avoid">
+        <div class="words-design-hero">
+            <div class="words-design-intro">
+                <span class="words-section-number">02</span>
+                <h3>Forbidden Terms</h3>
+                <p>Words and expressions to never use in your content.</p>
+            </div>
+
+            <aside class="words-design-why" aria-label="Why this matters">
+                <span class="words-why-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="8"/>
+                        <path d="m8.5 8.5 7 7"/>
+                    </svg>
+                </span>
+                <div>
+                    <strong>Why this matters</strong>
+                    <p>A clear avoid-list prevents off-brand wording before it reaches review.</p>
+                </div>
+            </aside>
+        </div>
+
+        <div class="words-design-divider" aria-hidden="true"></div>
+
+        <div class="words-design-editor-head">
+            <div>
+                <h4>Avoid these words</h4>
+                <p>Add the term and the reason, so reviewers understand the rule behind it.</p>
+            </div>
+            <span>{{ state.form().vocabulary.forbiddenTerms.length }} terms</span>
+        </div>
+
+        <div class="repeater forbidden-list">
+            @for (f of state.form().vocabulary.forbiddenTerms; track f.term; let i = $index) {
+                <article class="repeater-item forbidden-row forbidden-card" [class.enriching]="enricher.enrichingForbiddenTerms().has(f.term)">
+                    @if (state.newSuggestionKeys().has('forbidden:' + f.term)) {
+                        <span class="badge-new-suggestion">New</span>
+                    }
+                    @if (enricher.enrichingForbiddenTerms().has(f.term)) {
+                        <span class="enrichment-badge">Enriching&#x2026;</span>
+                    }
+                    <span class="words-card-number">{{ (i + 1).toString().padStart(2, '0') }}</span>
+                    <div class="forbidden-fields">
+                        <input type="text" [ngModel]="f.term" (ngModelChange)="updateForbiddenField(i, 'term', $event)" placeholder="Word or phrase" class="input-premium words-field-input">
+                        <input type="text" [ngModel]="f.reason" (ngModelChange)="updateForbiddenField(i, 'reason', $event)" placeholder="Why avoid it" class="input-premium words-field-input">
+                    </div>
+                    <button type="button" class="btn-remove" (click)="removeForbidden(i)" aria-label="Remove forbidden term">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                </article>
+            }
+            <label class="words-add-card words-add-card--full">
+                <span class="words-add-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 5v14"/>
+                        <path d="M5 12h14"/>
+                    </svg>
+                </span>
+                <span class="words-add-copy">
+                    <strong>Add word to avoid</strong>
+                    <small>Type the term and press Enter</small>
+                </span>
+                <input type="text" placeholder="Type word and press Enter..." (keydown.enter)="addCustomForbidden($event)" aria-label="Add word to avoid">
+            </label>
+        </div>
+
+        <div class="words-design-guidance">
+            <span class="words-tip-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 17 0Z"/>
+                </svg>
+            </span>
+            <div>
+                <strong>Tip</strong>
+                <p>Pair every forbidden term with a short reason, especially when the term is common elsewhere.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Keep in Original -->
+    <div class="subsection words-design-section words-design-section--keep">
+        <div class="words-design-hero">
+            <div class="words-design-intro">
+                <span class="words-section-number">03</span>
+                <h3>Keep in Original</h3>
+                <p>Terms and names that should never be translated.</p>
+            </div>
+
+            <aside class="words-design-why" aria-label="Why this matters">
+                <span class="words-why-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3 5 6v5c0 4.4 2.8 8.4 7 10 4.2-1.6 7-5.6 7-10V6l-7-3Z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </span>
+                <div>
+                    <strong>Why this matters</strong>
+                    <p>Protected terms keep brand names, product names, and technical labels stable across languages.</p>
+                </div>
+            </aside>
+        </div>
+
+        <div class="words-design-divider" aria-hidden="true"></div>
+
+        <div class="words-design-editor-head">
+            <div>
+                <h4>Protected terms</h4>
+                <p>Add names, product labels, or technical terms that should stay unchanged.</p>
+            </div>
+            <span>{{ state.form().vocabulary.doNotTranslate.length }} terms</span>
+        </div>
+
+        <div class="keep-original-panel">
+            @if (state.form().vocabulary.doNotTranslate.length > 0) {
+                <div class="chip-input-inline keep-original-list">
+                    @for (term of state.form().vocabulary.doNotTranslate; track term; let i = $index) {
+                        <span class="chip-item chip-amber">
+                            {{ term }}
+                            @if (state.newSuggestionKeys().has('dnt:' + term)) {
+                                <span class="badge-new-suggestion badge-inline">New</span>
+                            }
+                            <button type="button" (click)="removeDNT(i)" aria-label="Remove {{ term }}">x</button>
+                        </span>
+                    }
+                </div>
+            }
+            <label class="words-add-card words-add-card--full">
+                <span class="words-add-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 5v14"/>
+                        <path d="M5 12h14"/>
+                    </svg>
+                </span>
+                <span class="words-add-copy">
+                    <strong>Add term</strong>
+                    <small>e.g., product names, company names, technical terms</small>
+                </span>
+                <input type="text" placeholder="Type and press Enter..." (keydown.enter)="addDNT($event)" aria-label="Add term to keep in original language">
+            </label>
+        </div>
+
+        <div class="words-design-guidance">
+            <span class="words-tip-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 17 0Z"/>
+                </svg>
+            </span>
+            <div>
+                <strong>Guidance</strong>
+                <p>Use this for terms where translation would weaken recognition, legal clarity, or technical precision.</p>
+            </div>
+        </div>
+    </div>
+</section>

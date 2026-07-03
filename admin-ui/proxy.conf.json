@@ -1,0 +1,9 @@
+{
+  "/v1": {
+    "target": "http://localhost:3002",
+    "secure": false,
+    "changeOrigin": true,
+    "timeout": 120000,
+    "proxyTimeout": 120000
+  }
+}

@@ -1,0 +1,665 @@
+<!-- Backdrop -->
+<div class="backdrop" (click)="close.emit()" [class.visible]="isOpen()"></div>
+
+<!-- Drawer -->
+<div class="drawer" [class.open]="isOpen()" [attr.role]="isCreateMode() ? 'dialog' : 'complementary'" [attr.aria-modal]="isCreateMode() ? 'true' : null">
+    <!-- Header -->
+    <header class="drawer-header">
+        <div class="header-top">
+            <div class="header-badges">
+                <span class="granularity-badge" [class]="'gran-' + currentGranularity().toLowerCase()">
+                    {{ granularityLabels[currentGranularity()] }}
+                </span>
+                @if (form().sourceLang && form().targetLang) {
+                    <span class="lang-badge">{{ form().sourceLang }}→{{ form().targetLang }}</span>
+                }
+                @if (form().isNegative) {
+                    <span class="negative-badge">Forbidden</span>
+                }
+            </div>
+            <button class="close-btn" (click)="close.emit()" aria-label="Close panel">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <h2 class="drawer-title">
+            {{ isCreateMode() ? createTitle() : truncate(form().sourceText, 40) || 'Edit Record' }}
+        </h2>
+        @if (!isCreateMode() && record()) {
+            <div class="drawer-usage-hint">
+                {{ record()!.usageCount }}× used
+                @if (record()!.lastUsedAt) {
+                    · {{ formatRelativeTime(record()!.lastUsedAt!) }}
+                } @else {
+                    · Never used
+                }
+            </div>
+        }
+    </header>
+
+    <!-- Scrollable Content -->
+    <div class="drawer-content">
+
+        <!-- Section 1: Translation (always open) -->
+        <section class="panel-section open">
+            <div class="section-header" (click)="toggleSection('translation')">
+                <span class="section-label">Translation</span>
+                <svg class="chevron" [class.open]="isSectionOpen('translation')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            @if (isSectionOpen('translation')) {
+                <div class="section-body">
+                    <!-- Languages -->
+                    <div class="field field--language-pair">
+                        <label class="field-label">Languages</label>
+                        <div class="lang-filter-group detail-lang-filter-group">
+                            <div class="filter-dropdown" [class.open]="showSourceLangDropdown()">
+                                <button class="filter-dropdown-trigger" type="button" (click)="toggleSourceLangDropdown($event)">
+                                    <svg class="filter-trigger-icon filter-trigger-icon--language" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 5h12"></path>
+                                        <path d="M7 2h1"></path>
+                                        <path d="m4 14 6-6 2-3"></path>
+                                        <path d="m5 8 6 6"></path>
+                                        <path d="m22 22-5-10-5 10"></path>
+                                        <path d="M14 18h6"></path>
+                                    </svg>
+                                    <span class="filter-label">{{ form().sourceLang ? langLabel(form().sourceLang) : 'Source' }}</span>
+                                    <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                @if (showSourceLangDropdown()) {
+                                    <div class="filter-dropdown-menu" (click)="$event.stopPropagation()">
+                                        @for (lang of languages; track lang.code) {
+                                            <button class="filter-option" type="button" [class.active]="form().sourceLang === lang.code" (click)="selectSourceLang(lang.code)">
+                                                {{ lang.code }} — {{ lang.label }}
+                                                @if (form().sourceLang === lang.code) {
+                                                    <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                                                }
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <span class="lang-arrow" aria-hidden="true">→</span>
+                            <div class="filter-dropdown" [class.open]="showTargetLangDropdown()">
+                                <button class="filter-dropdown-trigger" type="button" (click)="toggleTargetLangDropdown($event)">
+                                    <svg class="filter-trigger-icon filter-trigger-icon--language" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 5h12"></path>
+                                        <path d="M7 2h1"></path>
+                                        <path d="m4 14 6-6 2-3"></path>
+                                        <path d="m5 8 6 6"></path>
+                                        <path d="m22 22-5-10-5 10"></path>
+                                        <path d="M14 18h6"></path>
+                                    </svg>
+                                    <span class="filter-label">{{ form().targetLang ? langLabel(form().targetLang) : 'Target' }}</span>
+                                    <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                                </button>
+                                @if (showTargetLangDropdown()) {
+                                    <div class="filter-dropdown-menu" (click)="$event.stopPropagation()">
+                                        @for (lang of languages; track lang.code) {
+                                            <button class="filter-option" type="button" [class.active]="form().targetLang === lang.code" (click)="selectTargetLang(lang.code)">
+                                                {{ lang.code }} — {{ lang.label }}
+                                                @if (form().targetLang === lang.code) {
+                                                    <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                                                }
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Source Text -->
+                    <div class="field field--source-text">
+                        <label class="field-label">Source Text</label>
+                        <input class="field-input" type="text" placeholder="Enter source text..."
+                            [ngModel]="form().sourceText"
+                            (ngModelChange)="onSourceTextChange($event)" />
+                        @if (isCreateMode() && form().sourceText.trim()) {
+                            <div class="detection-hint">
+                                <span class="detection-dot" [class]="'gran-dot-' + currentGranularity().toLowerCase()"></span>
+                                Detected as <strong>{{ detectionLabel() }}</strong>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Target Text -->
+                    <div class="field field--target-text">
+                        <label class="field-label">Target Text</label>
+                        <input class="field-input target-input" type="text" placeholder="Enter translation..."
+                            [ngModel]="form().targetText"
+                            (ngModelChange)="updateField('targetText', $event)" />
+                    </div>
+
+                    <!-- Reason (hidden for single-word terms) -->
+                    @if (!isSingleWord()) {
+                        <div class="field field--reason">
+                            <label class="field-label">Reason <span class="optional">(optional)</span></label>
+                            <textarea class="field-textarea" rows="2" placeholder="Why should this translation be used?"
+                                [ngModel]="form().reason"
+                                (ngModelChange)="updateField('reason', $event)"></textarea>
+                        </div>
+                    }
+
+                    <!-- Negative toggle -->
+                    <label class="toggle-row">
+                        <input type="checkbox" [ngModel]="form().isNegative" (ngModelChange)="updateField('isNegative', $event)" />
+                        <span class="toggle-label">Forbidden translation</span>
+                        <span class="toggle-hint">Target text must NOT be used</span>
+                    </label>
+
+                    <!-- Conflict warning -->
+                    @if (conflictRecord()) {
+                        <div class="conflict-warning">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <div class="conflict-content">
+                                <span class="conflict-title">Record already exists</span>
+                                <span class="conflict-target">Current target: "{{ conflictRecord()!.targetText }}"</span>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Backend conflict warnings (shown when no exact client-side duplicate) -->
+                    @if (backendConflicts().length > 0 && !conflictRecord()) {
+                        <div class="conflict-warning conflict-warning--backend">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <div class="conflict-content">
+                                <span class="conflict-title">{{ backendConflicts().length }} conflicting record(s) detected</span>
+                                @for (conflict of backendConflicts(); track conflict.conflictingRecordId) {
+                                    <span class="conflict-target">
+                                        Different translation: "{{ conflict.conflictingTargetText }}"
+                                        @if (conflict.suggestion === 'merge') {
+                                            <span class="conflict-suggestion"> — consider merging</span>
+                                        } @else if (conflict.suggestion === 'add-context') {
+                                            <span class="conflict-suggestion"> — consider adding context</span>
+                                        } @else if (conflict.suggestion === 'archive-duplicate') {
+                                            <span class="conflict-suggestion"> — consider archiving duplicate</span>
+                                        }
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        <!-- Section 2: Synonyms (TERM/PHRASE only) -->
+        @if (showSynonymsSection()) {
+            <section class="panel-section">
+                <div class="section-header" (click)="toggleSection('synonyms')">
+                    <span class="section-label">Synonyms</span>
+                    @if (form().synonyms.length > 0) {
+                        <span class="section-count">{{ form().synonyms.length }}</span>
+                    }
+                    <svg class="chevron" [class.open]="isSectionOpen('synonyms')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+                @if (isSectionOpen('synonyms')) {
+                    <div class="section-body">
+                        <!-- Synonym chips -->
+                        <div class="synonym-list">
+                            @for (syn of form().synonyms; track syn.text; let i = $index) {
+                                <div class="synonym-item">
+                                    <div class="synonym-chip-row">
+                                        <span class="synonym-chip">{{ syn.text }}</span>
+                                        <button class="synonym-remove" (click)="removeSynonym(i)" aria-label="Remove synonym">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <path d="M18 6L6 18M6 6l12 12"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    <div class="synonym-context field--synonym-context">
+                                        <input class="field-input sm" type="text" placeholder="Context (e.g. 'casual', 'technical')..."
+                                            [ngModel]="syn.context"
+                                            (ngModelChange)="updateSynonymContext(i, $event)" />
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Add synonym -->
+                        <div class="add-synonym field--synonym-add">
+                            <input class="field-input sm" type="text" placeholder="Add synonym..."
+                                [ngModel]="newSynonymText"
+                                (ngModelChange)="newSynonymText = $event"
+                                (keydown.enter)="addSynonym()" />
+                            <button class="add-btn" (click)="addSynonym()" [disabled]="!newSynonymText.trim()">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 5v14m-7-7h14"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+
+        <!-- Section 3: Where to Use -->
+        <section class="panel-section">
+            <div class="section-header" (click)="toggleSection('scope')">
+                <span class="section-label">Where to use</span>
+                <span class="section-value-hint">{{ scopeHint() }}</span>
+                <svg class="chevron" [class.open]="isSectionOpen('scope')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            @if (isSectionOpen('scope')) {
+                <div class="section-body">
+                    <p class="section-desc">Choose which playbooks should use this translation.</p>
+
+                    <!-- Scope radio -->
+                    <div class="field">
+                        <div class="radio-group">
+                            <label class="radio-item">
+                                <input type="radio" name="scope" value="ALL" [ngModel]="form().scope" (ngModelChange)="updateField('scope', $event)" />
+                                <div class="radio-content">
+                                    <span class="radio-title">Everywhere</span>
+                                    <span class="radio-desc">Used in all playbooks</span>
+                                </div>
+                            </label>
+                            <label class="radio-item">
+                                <input type="radio" name="scope" value="SELECTED" [ngModel]="form().scope" (ngModelChange)="updateField('scope', $event)" />
+                                <div class="radio-content">
+                                    <span class="radio-title">Multiple playbooks</span>
+                                    <span class="radio-desc">Only in the playbooks you pick</span>
+                                </div>
+                            </label>
+                            <label class="radio-item">
+                                <input type="radio" name="scope" value="THIS" [ngModel]="form().scope" (ngModelChange)="updateField('scope', $event)" />
+                                <div class="radio-content">
+                                    <span class="radio-title">One playbook only</span>
+                                    <span class="radio-desc">Exclusive to a single playbook</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Playbook selector -->
+                    @if (form().scope === 'THIS') {
+                        <div class="field field--playbook">
+                            <label class="field-label">Which playbook?</label>
+                            @if (playbookService.playbooks().length === 0) {
+                                <!-- R16-C03: When no playbooks exist, explain why Save is disabled.
+                                     Without this hint, the button stays grayed out with no explanation. -->
+                                <p class="field-hint field-hint--warning">No playbooks available. Create a playbook first, then restrict to it.</p>
+                            } @else {
+                                <div class="playbook-custom-select" [class.open]="showPlaybookDropdown()">
+                                    <button class="playbook-select-trigger" type="button" (click)="togglePlaybookDropdown($event)">
+                                        <svg class="playbook-select-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M6 4.5h8.25a3.25 3.25 0 0 1 3.25 3.25v11.75H8.25A3.25 3.25 0 0 1 5 16.25V5.5a1 1 0 0 1 1-1Z"/>
+                                            <path d="M8.5 8h6.25M8.5 11.5h6.25M8.5 15h4.25"/>
+                                        </svg>
+                                        <span class="playbook-select-label">{{ selectedSinglePlaybookLabel() }}</span>
+                                        <svg class="playbook-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <polyline points="6 9 12 15 18 9"/>
+                                        </svg>
+                                    </button>
+                                    @if (showPlaybookDropdown()) {
+                                        <div class="playbook-select-menu" (click)="$event.stopPropagation()">
+                                            <button class="playbook-select-option"
+                                                    type="button"
+                                                    [class.active]="!form().singlePlaybookKey"
+                                                    (click)="selectSinglePlaybook('')">
+                                                Select playbook...
+                                                @if (!form().singlePlaybookKey) {
+                                                    <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                                                }
+                                            </button>
+                                            @for (pb of playbookService.playbooks(); track pb.playbookKey) {
+                                                <button class="playbook-select-option"
+                                                        type="button"
+                                                        [class.active]="form().singlePlaybookKey === pb.playbookKey"
+                                                        (click)="selectSinglePlaybook(pb.playbookKey)">
+                                                    {{ pb.name }}
+                                                    @if (form().singlePlaybookKey === pb.playbookKey) {
+                                                        <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+                                                    }
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                                @if (!form().singlePlaybookKey) {
+                                    <p class="field-hint field-hint--info">Select a playbook to enable Save.</p>
+                                }
+                            }
+                        </div>
+                    }
+                    @if (form().scope === 'SELECTED') {
+                        <div class="field">
+                            <label class="field-label">Which playbooks?</label>
+                            <app-custom-checkbox-list
+                                [items]="playbookCheckboxItems()"
+                                [selected]="form().playbookKeys"
+                                ariaLabel="Playbook options"
+                                selectedLabel="Selected playbooks"
+                                (selectionChange)="updateField('playbookKeys', $event)"
+                            />
+                            @if (form().playbookKeys.length === 0) {
+                                <p class="field-hint field-hint--info">Select one or more playbooks to enable Save.</p>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        <!-- Section 4: How to Match -->
+        <section class="panel-section">
+            <div class="section-header" (click)="toggleSection('match')">
+                <span class="section-label">How to match</span>
+                <span class="section-value-hint">{{ matchTypeHint() }}</span>
+                <svg class="chevron" [class.open]="isSectionOpen('match')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            @if (isSectionOpen('match')) {
+                <div class="section-body">
+                    <p class="section-desc">Decides when this translation is applied to your text.</p>
+
+                    <!-- Match Type cards -->
+                    <div class="match-type-cards">
+                        <label class="match-card" [class.selected]="form().matchType === 'EXACT'">
+                            <input type="radio" name="matchType" value="EXACT" [ngModel]="form().matchType" (ngModelChange)="updateField('matchType', $event)" />
+                            <div class="match-card-content">
+                                <span class="match-card-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                </span>
+                                <span class="match-card-title">Exact text</span>
+                                <span class="match-card-desc">Applied when exactly this text appears. Fastest and most reliable.</span>
+                            </div>
+                        </label>
+                        <label class="match-card" [class.selected]="form().matchType === 'SEMANTIC'">
+                            <input type="radio" name="matchType" value="SEMANTIC" [ngModel]="form().matchType" (ngModelChange)="updateField('matchType', $event)" />
+                            <div class="match-card-content">
+                                <span class="match-card-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+                                </span>
+                                <span class="match-card-title">Similar text</span>
+                                <span class="match-card-desc">Also suggested when similar text appears, even if wording differs slightly.</span>
+                            </div>
+                        </label>
+                        <label class="match-card" [class.selected]="form().matchType === 'ADAPTIVE'">
+                            <input type="radio" name="matchType" value="ADAPTIVE" [ngModel]="form().matchType" (ngModelChange)="updateField('matchType', $event)" />
+                            <div class="match-card-content">
+                                <span class="match-card-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                                </span>
+                                <span class="match-card-title">Context-dependent</span>
+                                <span class="match-card-desc">Different translation depending on audience, content type, or channel.</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Semantic: similarity slider -->
+                    @if (form().matchType === 'SEMANTIC') {
+                        <div class="field match-detail">
+                            <label class="field-label">How similar must the text be? <span class="field-value">{{ form().semanticThreshold }}%</span></label>
+                            <input type="range" class="field-range" min="50" max="100"
+                                [ngModel]="form().semanticThreshold"
+                                (ngModelChange)="updateField('semanticThreshold', $event)" />
+                            <div class="range-labels">
+                                <span>Broad matches</span>
+                                <span>Only very similar</span>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Adaptive: context conditions + priority -->
+                    @if (form().matchType === 'ADAPTIVE') {
+                        <div class="match-detail">
+                            <p class="section-desc">Define when this specific translation should be used. For example: use "informal" for youth audiences but "formal" for professional materials.</p>
+
+                            <div class="field field--audience">
+                                <label class="field-label">Audience</label>
+                                <input class="field-input sm" type="text" placeholder="e.g. youth, professional, general"
+                                    [ngModel]="form().contextConditions['audience'] || ''"
+                                    (ngModelChange)="updateContextCondition('audience', $event)" />
+                            </div>
+                            <div class="field field--content-type">
+                                <label class="field-label">Content type</label>
+                                <input class="field-input sm" type="text" placeholder="e.g. blog, product page, ad copy"
+                                    [ngModel]="form().contextConditions['content_type'] || ''"
+                                    (ngModelChange)="updateContextCondition('content_type', $event)" />
+                            </div>
+                            <div class="field field--channel">
+                                <label class="field-label">Channel</label>
+                                <input class="field-input sm" type="text" placeholder="e.g. email, web, print"
+                                    [ngModel]="form().contextConditions['surface'] || ''"
+                                    (ngModelChange)="updateContextCondition('surface', $event)" />
+                            </div>
+                            <!-- Priority hidden from UI — defaults to 0 internally.
+                                 Advanced users can set via CSV import. -->
+                        </div>
+                    }
+
+                </div>
+            }
+        </section>
+
+        <!-- Section 5: Activity (view mode only) -->
+        @if (!isCreateMode()) {
+            <section class="panel-section">
+                <div class="section-header" (click)="toggleSection('activity')">
+                    <span class="section-label">Activity</span>
+                    @if (recentEvents().length > 0) {
+                        <span class="section-count">{{ recentEvents().length }}</span>
+                    }
+                    <svg class="chevron" [class.open]="isSectionOpen('activity')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+                @if (isSectionOpen('activity')) {
+                    <div class="section-body">
+                        @if (recentEvents().length === 0) {
+                            <p class="empty-hint">No activity recorded yet</p>
+                        } @else {
+                            <div class="mini-timeline">
+                                @for (event of recentEvents(); track event.id) {
+                                    <div class="mini-event">
+                                        <span class="mini-dot" [class]="'type-' + event.type.toLowerCase()"></span>
+                                        <span class="mini-label">{{ eventLabel(event.type) }}</span>
+                                        <span class="mini-time">{{ formatRelativeTime(event.occurredAt) }}</span>
+                                    </div>
+                                }
+                            </div>
+                            <button class="link-btn" (click)="openHistory.emit(record()!)">View full history</button>
+                        }
+                    </div>
+                }
+            </section>
+        }
+
+        <!-- Section 6: Effectiveness (view mode only, hidden when no data) -->
+        @if (!isCreateMode() && effectivenessData()?.stats) {
+            <section class="panel-section">
+                <div class="section-header" (click)="toggleSection('effectiveness')">
+                    <span class="section-label">Effectiveness</span>
+                    @if (effectivenessData()?.stats; as stats) {
+                        <span class="section-value-hint eff-hint" [class]="scoreColorClass(stats.avgScore)">
+                            {{ effectivenessLabel(stats.effectiveness) }}
+                        </span>
+                    }
+                    <svg class="chevron" [class.open]="isSectionOpen('effectiveness')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+                @if (isSectionOpen('effectiveness')) {
+                    <div class="section-body">
+                        @if (effectivenessLoading()) {
+                            <p class="empty-hint">Loading effectiveness data...</p>
+                        } @else if (!effectivenessData()?.stats) {
+                            <p class="empty-hint">No data yet -- this record has not been matched in any translations.</p>
+                        } @else {
+                            @if (effectivenessData()?.stats; as stats) {
+                                <div class="eff-stats-grid">
+                                    <div class="eff-stat">
+                                        <span class="eff-stat-value" [class]="scoreColorClass(stats.avgScore)">{{ stats.avgScore | number:'1.0-0' }}%</span>
+                                        <span class="eff-stat-label">Avg Score</span>
+                                    </div>
+                                    <div class="eff-stat">
+                                        <span class="eff-stat-value">{{ stats.overrideRate | number:'1.0-0' }}%</span>
+                                        <span class="eff-stat-label">Override Rate</span>
+                                    </div>
+                                    <div class="eff-stat">
+                                        <span class="eff-stat-value">{{ stats.scoredMatchCount }}</span>
+                                        <span class="eff-stat-label">Scored Matches</span>
+                                    </div>
+                                    <div class="eff-stat">
+                                        <span class="eff-stat-value eff-label" [class]="'eff-' + stats.effectiveness">{{ effectivenessLabel(stats.effectiveness) }}</span>
+                                        <span class="eff-stat-label">Effectiveness</span>
+                                    </div>
+                                </div>
+                            }
+
+                            <!-- Recent matches -->
+                            @if (effectivenessData()?.recentMatches?.length) {
+                                <div class="eff-matches-title">Recent Matches</div>
+                                <div class="eff-matches-list">
+                                    @for (match of effectivenessData()!.recentMatches.slice(0, 10); track match.id) {
+                                        <div class="eff-match-item">
+                                            <div class="eff-match-texts">
+                                                <span class="eff-match-source">{{ truncate(match.sourceText, 35) }}</span>
+                                                <span class="eff-match-arrow">→</span>
+                                                <span class="eff-match-target">{{ truncate(match.targetText, 35) }}</span>
+                                            </div>
+                                            <div class="eff-match-meta">
+                                                @if (match.score !== null) {
+                                                    <span class="eff-match-score" [class]="scoreColorClass(match.score)">{{ match.score }}%</span>
+                                                }
+                                                <span class="eff-match-time">{{ formatRelativeTime(match.createdAt) }}</span>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+            </section>
+        }
+
+        <!-- Section 7: Impact (view mode only, hidden when no data) -->
+        @if (!isCreateMode() && impactData()?.usageCount) {
+            <section class="panel-section">
+                <div class="section-header" (click)="toggleSection('impact')">
+                    <span class="section-label">Impact</span>
+                    @if (impactData()?.usageCount; as count) {
+                        <span class="section-value-hint">{{ count }} uses</span>
+                    }
+                    <svg class="chevron" [class.open]="isSectionOpen('impact')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+                @if (isSectionOpen('impact')) {
+                    <div class="section-body">
+                        @if (impactLoading()) {
+                            <p class="empty-hint">Loading impact data...</p>
+                        } @else if (!impactData()) {
+                            <p class="empty-hint">No impact data available.</p>
+                        } @else {
+                            <div class="impact-stats-grid">
+                                <div class="eff-stat">
+                                    <span class="eff-stat-value">{{ impactData()!.usageCount }}</span>
+                                    <span class="eff-stat-label">Total Uses</span>
+                                </div>
+                                <div class="eff-stat">
+                                    <span class="eff-stat-value">{{ impactData()!.lastUsedAt ? formatRelativeTime(impactData()!.lastUsedAt!) : 'Never' }}</span>
+                                    <span class="eff-stat-label">Last Used</span>
+                                </div>
+                            </div>
+                            @if (impactData()!.playbooks.length > 0) {
+                                <div class="impact-sub-title">Playbooks</div>
+                                <div class="impact-chips">
+                                    @for (pb of impactData()!.playbooks; track pb) {
+                                        <span class="impact-chip">{{ pb }}</span>
+                                    }
+                                </div>
+                            }
+                            @if (impactData()!.recentTranslations.length > 0) {
+                                <div class="impact-sub-title">Recent Translations</div>
+                                <div class="eff-matches-list">
+                                    @for (tx of impactData()!.recentTranslations.slice(0, 5); track tx.createdAt) {
+                                        <div class="eff-match-item">
+                                            <span class="eff-match-source">{{ truncate(tx.sourcePreview, 50) }}</span>
+                                            <span class="eff-match-time" style="margin-left: auto;">{{ formatRelativeTime(tx.createdAt) }}</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+            </section>
+        }
+    </div>
+
+    <!-- Sticky Footer -->
+    <footer class="drawer-footer">
+        @if (!isCreateMode()) {
+            <div class="footer-meta">
+                @if (record()?.usageCount) {
+                    <span>Used {{ record()!.usageCount }}×</span>
+                }
+                @if (record()?.lastUsedAt) {
+                    <span>· Last used {{ formatRelativeTime(record()!.lastUsedAt!) }}</span>
+                }
+            </div>
+        }
+        <div class="footer-actions">
+            @if (!isCreateMode()) {
+                @if (showDeleteConfirm()) {
+                    <div class="delete-confirm">
+                        <span>Delete this record?</span>
+                        <button class="btn-danger-sm" (click)="onDelete()">
+                            <svg class="footer-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 6h18"></path>
+                                <path d="M8 6V4h8v2"></path>
+                                <path d="M19 6l-1 14H6L5 6"></path>
+                            </svg>
+                            Yes, delete
+                        </button>
+                        <button class="btn-ghost-sm" (click)="showDeleteConfirm.set(false)">
+                            <svg class="footer-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M18 6 6 18"></path>
+                                <path d="m6 6 12 12"></path>
+                            </svg>
+                            Cancel
+                        </button>
+                    </div>
+                } @else {
+                    <button class="btn-danger-ghost" (click)="showDeleteConfirm.set(true)">
+                        <svg class="footer-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 6h18"></path>
+                            <path d="M8 6V4h8v2"></path>
+                            <path d="M19 6l-1 14H6L5 6"></path>
+                        </svg>
+                        Delete
+                    </button>
+                }
+            }
+            <div class="footer-right">
+                <button class="btn-secondary" (click)="close.emit()">
+                    <svg class="footer-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="m6 6 12 12"></path>
+                    </svg>
+                    Cancel
+                </button>
+                @if (conflictRecord()) {
+                    <button class="btn-primary" (click)="onReplace()" [disabled]="!isFormValid()">
+                        <svg class="footer-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12a9 9 0 0 1-15.5 6.2"></path>
+                            <path d="M3 12a9 9 0 0 1 15.5-6.2"></path>
+                            <path d="M18 3v4h-4"></path>
+                            <path d="M6 21v-4h4"></path>
+                        </svg>
+                        Replace Existing
+                    </button>
+                } @else {
+                    <button class="btn-primary" (click)="onSave()" [disabled]="!isFormValid()">
+                        <svg class="footer-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"></path>
+                            <path d="M17 21v-8H7v8"></path>
+                            <path d="M7 3v5h8"></path>
+                        </svg>
+                        {{ isCreateMode() ? 'Create' : 'Save' }}
+                    </button>
+                }
+            </div>
+        </div>
+    </footer>
+</div>

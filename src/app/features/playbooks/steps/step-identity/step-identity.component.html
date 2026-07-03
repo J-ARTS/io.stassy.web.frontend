@@ -1,0 +1,248 @@
+<section class="step-section step-section--identity">
+
+    <!-- Zone 1: Editorial Metadata Pills + Import -->
+    <div class="identity-toolbar">
+        <div class="identity-meta-bar">
+            <div class="meta-selector" (appClickOutside)="closeContentTypeDropdown()">
+                <span class="meta-selector-label">Type</span>
+                <button type="button" class="meta-selector-trigger"
+                        [class.open]="contentTypeDropdownOpen()"
+                        [class.has-error]="validation.formErrors()['contentType']"
+                        (click)="toggleContentTypeDropdown()"
+                        (keydown.escape)="closeContentTypeDropdown()"
+                        aria-haspopup="listbox"
+                        [attr.aria-expanded]="contentTypeDropdownOpen()">
+                    {{ state.contentTypeLabel() }}
+                    <svg class="content-type-chevron" [class.open]="contentTypeDropdownOpen()" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                @if (contentTypeDropdownOpen()) {
+                    <div class="content-type-panel">
+                        <div class="content-type-search">
+                            <svg class="content-type-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            <input #contentTypeSearchInput type="text" class="content-type-search-input"
+                                   [ngModel]="contentTypeSearch()"
+                                   (ngModelChange)="contentTypeSearch.set($event)"
+                                   placeholder="Search or create type..."
+                                   (click)="$event.stopPropagation()"
+                                   (keydown.enter)="confirmContentTypeSearch($event)"
+                                   (keydown.escape)="closeContentTypeDropdown()">
+                        </div>
+                        <div class="content-type-options" role="listbox" aria-label="Content type options">
+                            @for (type of filteredStandardTypes(); track type.value) {
+                                <button type="button" class="content-type-option" role="option"
+                                        [attr.aria-selected]="state.form().content.type === type.value"
+                                        [class.selected]="state.form().content.type === type.value"
+                                        (click)="selectContentType(type.value)">
+                                    {{ type.label }}
+                                </button>
+                            }
+                            @if (filteredCustomTypes().length > 0) {
+                                <div class="content-type-divider"></div>
+                                <div class="content-type-section-label">Workspace</div>
+                                @for (type of filteredCustomTypes(); track type.value) {
+                                    <button type="button" class="content-type-option" role="option"
+                                            [attr.aria-selected]="state.form().content.type === type.value"
+                                            [class.selected]="state.form().content.type === type.value"
+                                            (click)="selectContentType(type.value)">
+                                        {{ type.label }}
+                                    </button>
+                                }
+                            }
+                        </div>
+                        @if (contentTypeSearch().trim() && !contentTypeSearchMatchesExisting()) {
+                            <div class="content-type-divider"></div>
+                            <button type="button" class="content-type-create-btn"
+                                    (click)="createCustomContentType()">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                Create "{{ contentTypeSearch().trim() }}"
+                                <kbd class="kbd-hint">&#x21b5;</kbd>
+                            </button>
+                        }
+                    </div>
+                }
+                @if (validation.formErrors()['contentType']) {
+                    <span class="field-error" role="alert">{{ validation.formErrors()['contentType'] }}</span>
+                }
+            </div>
+
+            <div class="meta-selector" (appClickOutside)="closeTranslationModeDropdown()">
+                <span class="meta-selector-label">Approach</span>
+                <button type="button" class="meta-selector-trigger"
+                        [class.open]="translationModeDropdownOpen()"
+                        (click)="toggleTranslationModeDropdown()"
+                        (keydown.escape)="closeTranslationModeDropdown()"
+                        aria-haspopup="listbox"
+                        [attr.aria-expanded]="translationModeDropdownOpen()">
+                    {{ state.getTranslationModeLabel(state.form().translationIntent.mode) }}
+                    <svg class="content-type-chevron" [class.open]="translationModeDropdownOpen()" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                @if (translationModeDropdownOpen()) {
+                    <div class="content-type-panel approach-panel" role="listbox" aria-label="Translation approach options">
+                        @for (mode of state.translationModes; track mode.value) {
+                            <button type="button" class="approach-option" role="option"
+                                    [attr.aria-selected]="state.form().translationIntent.mode === mode.value"
+                                    [class.selected]="state.form().translationIntent.mode === mode.value"
+                                    (click)="selectTranslationMode(mode.value)">
+                                <div class="approach-option-content">
+                                    <span class="approach-option-label">{{ mode.label }}</span>
+                                </div>
+                                <span class="approach-option-desc">{{ mode.description }}</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="meta-selector" (appClickOutside)="closeLanguageDropdown()">
+                <span class="meta-selector-label">Language</span>
+                <button type="button" class="meta-selector-trigger"
+                        [class.open]="languageDropdownOpen()"
+                        (click)="toggleLanguageDropdown()"
+                        (keydown.escape)="closeLanguageDropdown()"
+                        aria-haspopup="listbox"
+                        [attr.aria-expanded]="languageDropdownOpen()">
+                    {{ state.form().language || 'English' }}
+                    <svg class="content-type-chevron" [class.open]="languageDropdownOpen()" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                @if (languageDropdownOpen()) {
+                    <div class="content-type-panel">
+                        <div class="content-type-search">
+                            <svg class="content-type-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                            <input #languageSearchInput type="text" class="content-type-search-input language-search-input"
+                                   [ngModel]="languageSearch()"
+                                   (ngModelChange)="languageSearch.set($event)"
+                                   placeholder="Search language..."
+                                   (click)="$event.stopPropagation()"
+                                   (keydown.escape)="closeLanguageDropdown()">
+                        </div>
+                        <div class="content-type-options" role="listbox" aria-label="Language options">
+                            @for (lang of filteredLanguages(); track lang.code) {
+                                <button type="button" class="content-type-option" role="option"
+                                        [attr.aria-selected]="state.form().language === lang.name"
+                                        [class.selected]="state.form().language === lang.name"
+                                        (click)="selectPlaybookLanguage(lang.name)">
+                                    {{ lang.name }}
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (!state.isEditing()) {
+            <button type="button" class="import-action" (click)="openImportModal()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"/>
+                    <path d="m7 8 5-5 5 5"/>
+                    <path d="M5 15v3a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-3"/>
+                </svg>
+                Import from PDF, DOCX, or PPTX
+            </button>
+        }
+    </div>
+
+    <div class="identity-form-card">
+        <!-- Zone 2: Hero Headline -->
+        <div class="editorial-headline-zone">
+            <label class="editorial-zone-label" for="playbook-name">Playbook Name *</label>
+            <input id="playbook-name" type="text" class="input-headline"
+                   [ngModel]="state.form().name" (ngModelChange)="updateField('name', $event)"
+                   placeholder="e.g., VOLTEX &#x2014; Campaign Voice"
+                   [class.input-error]="validation.formErrors()['name']"
+                   (blur)="validation.markTouched('name')"
+                   [attr.aria-invalid]="!!validation.formErrors()['name']">
+            @if (validation.formErrors()['name']) {
+                <span class="field-error" role="alert">{{ validation.formErrors()['name'] }}</span>
+            }
+            <label class="editorial-zone-label editorial-zone-label--sub" for="playbook-headline">Headline</label>
+            <input id="playbook-headline" type="text" class="input-subheadline"
+                   [ngModel]="state.form().headline" (ngModelChange)="updateField('headline', $event)"
+                   placeholder="e.g., Sportswear Marketing Voice &#x2014; Europe">
+        </div>
+
+        <!-- Zone 3: Inline Metadata Row -->
+        <div class="inline-meta-row">
+            <div class="inline-meta-field">
+                <label class="inline-meta-label" for="surface">Surface *</label>
+                <input id="surface" type="text" class="inline-meta-input"
+                       [ngModel]="state.form().content.surface" (ngModelChange)="updateContentField('surface', $event)"
+                       placeholder="e.g., Website &amp; Campaigns"
+                       [class.input-error]="validation.formErrors()['surface']"
+                       (blur)="validation.markTouched('surface')">
+                @if (validation.formErrors()['surface']) {
+                    <span class="field-error" role="alert">{{ validation.formErrors()['surface'] }}</span>
+                }
+            </div>
+            <div class="inline-meta-field">
+                <label class="inline-meta-label" for="audience">Audience *</label>
+                <input id="audience" type="text" class="inline-meta-input"
+                       [ngModel]="state.form().content.audience" (ngModelChange)="updateContentField('audience', $event)"
+                       placeholder="e.g., Athletes &#x2014; beginner to elite"
+                       [class.input-error]="validation.formErrors()['audience']"
+                       (blur)="validation.markTouched('audience')">
+                @if (validation.formErrors()['audience']) {
+                    <span class="field-error" role="alert">{{ validation.formErrors()['audience'] }}</span>
+                }
+            </div>
+        </div>
+
+        <!-- Zone 3b: Dimension Preview (edit mode only) -->
+        @if (state.isEditing() && (hasDimensionPreview() || state.dimensionPreviewLoading())) {
+            <div class="dim-preview-panel" role="status" aria-label="Quality dimension changes">
+                @if (state.dimensionPreviewLoading()) {
+                    <div class="dim-preview-loading">
+                        <svg class="dim-preview-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
+                        <span class="dim-preview-loading-text">Checking dimension impact...</span>
+                    </div>
+                } @else if (state.dimensionPreview(); as preview) {
+                    <div class="dim-preview-header">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                        <span class="dim-preview-title">Quality Dimensions Update</span>
+                    </div>
+                    @for (dim of preview.added; track dim.key) {
+                        <div class="dim-preview-item dim-preview-added">
+                            <span class="dim-preview-badge">+</span>
+                            <span class="dim-preview-label">{{ dim.label }}</span>
+                            <span class="dim-preview-tag">added</span>
+                        </div>
+                    }
+                    @for (dim of preview.removed; track dim.key) {
+                        <div class="dim-preview-item dim-preview-removed">
+                            <span class="dim-preview-badge">&minus;</span>
+                            <span class="dim-preview-label">{{ dim.label }}</span>
+                            <span class="dim-preview-tag">removed</span>
+                        </div>
+                    }
+                    @for (dim of preview.unchanged; track dim.key) {
+                        <div class="dim-preview-item dim-preview-unchanged">
+                            <span class="dim-preview-badge">=</span>
+                            <span class="dim-preview-label">{{ dim.label }}</span>
+                        </div>
+                    }
+                }
+            </div>
+        }
+
+        <!-- Zone 4: Manifesto Pull-Quote -->
+        <div class="manifesto-zone">
+            <div class="manifesto-card">
+                <span class="manifesto-label">Manifesto *</span>
+                <textarea class="manifesto-textarea"
+                          [ngModel]="state.form().manifesto" (ngModelChange)="updateField('manifesto', $event)"
+                          rows="4"
+                          placeholder="e.g., We speak like a coach on race day &#x2014; direct, energizing, no fluff. Every word earns its place."
+                          [class.input-error]="validation.formErrors()['manifesto']"
+                          (blur)="validation.markTouched('manifesto')"
+                          aria-label="Manifesto"></textarea>
+                @if (validation.formErrors()['manifesto']) {
+                    <span class="field-error" role="alert">{{ validation.formErrors()['manifesto'] }}</span>
+                }
+                <span class="manifesto-counter"
+                      [class.near-limit]="(state.form().manifesto || '').length > 1600 && (state.form().manifesto || '').length <= 1900"
+                      [class.at-limit]="(state.form().manifesto || '').length > 1900">{{ (state.form().manifesto || '').length }} / 2,000</span>
+            </div>
+        </div>
+    </div>
+
+</section>

@@ -1,0 +1,245 @@
+<div class="wizard-backdrop" (click)="onBackdropClick($event)">
+    <div class="wizard-modal" (click)="$event.stopPropagation()">
+
+        <!-- Editorial Header -->
+        <div class="wizard-header">
+            <div class="wizard-header-left">
+                <span class="wizard-overline">{{ categoryMeta().stepName }}</span>
+                <div class="wizard-title-row">
+                    <span class="wizard-section-badge">{{ categoryMeta().sectionNumber }}</span>
+                    <h2 class="wizard-title">{{ categoryMeta().title }}</h2>
+                </div>
+                <p class="wizard-subtitle">{{ categoryMeta().subtitle }}</p>
+            </div>
+            <div class="wizard-header-right">
+                @if (totalGroups() > 1) {
+                    <div class="wizard-step-dots">
+                        @for (g of groups(); track g.category; let i = $index) {
+                            <span class="wizard-dot"
+                                  [class.wizard-dot--active]="i === currentGroupIndex()"
+                                  [class.wizard-dot--done]="i < currentGroupIndex()">
+                            </span>
+                        }
+                    </div>
+                }
+                <button class="wizard-close" (click)="confirmCancel()" aria-label="Close">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Scrollable Editorial Content -->
+        @if (currentGroup(); as group) {
+            <div class="wizard-content"
+                 [class.wizard-content--fading]="contentFading()">
+
+                <!-- VOICE STATEMENT — special single-item layout -->
+                @if (group.category === 'voice-statement') {
+                    <div class="wizard-zone wizard-zone--stagger-1">
+                        @for (item of updateItems(); track item.id) {
+                            <div class="wizard-voice-statement">
+                                <div class="wizard-vs-block wizard-vs-block--current">
+                                    <span class="wizard-zone-label">Current</span>
+                                    <p class="wizard-vs-text">{{ item.label }}</p>
+                                </div>
+                                <div class="wizard-vs-block wizard-vs-block--suggested">
+                                    <span class="wizard-zone-label">Suggested update</span>
+                                    <p class="wizard-vs-text">{{ item.description }}</p>
+                                </div>
+                                @if (item.reason) {
+                                    <p class="wizard-card-reason">{{ item.reason }}</p>
+                                }
+                                <div class="wizard-vs-choice">
+                                    <label class="wizard-vs-option"
+                                           [class.wizard-vs-option--active]="!item.accepted"
+                                           (click)="setVoiceStatementChoice(item, false)">
+                                        <span class="wizard-vs-radio"></span>
+                                        Keep current
+                                    </label>
+                                    <label class="wizard-vs-option"
+                                           [class.wizard-vs-option--active]="item.accepted"
+                                           (click)="setVoiceStatementChoice(item, true)">
+                                        <span class="wizard-vs-radio"></span>
+                                        Use suggestion
+                                    </label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                } @else {
+
+                <!-- KEEP — Collapsible, subdued -->
+                @if (keepItems().length > 0) {
+                    <div class="wizard-zone wizard-zone--stagger-1">
+                        <div class="wizard-zone-header wizard-zone-header--toggle"
+                             (click)="keepCollapsed.set(!keepCollapsed())">
+                            <span class="wizard-zone-toggle">{{ keepCollapsed() ? '\u25B8' : '\u25BE' }}</span>
+                            <span class="wizard-zone-label">{{ zoneLabels().keep.label }}</span>
+                            <span class="wizard-zone-count">{{ keepItems().length }}</span>
+                        </div>
+                        @if (!keepCollapsed()) {
+                            <p class="wizard-zone-hint">{{ zoneLabels().keep.hint }}</p>
+                            <div class="wizard-cards">
+                                @for (item of keepItems(); track item.id) {
+                                    <div class="wizard-card wizard-card--keep">
+                                        @if (item.isUserItem) {
+                                            <span class="wizard-badge">yours</span>
+                                        }
+                                        <span class="wizard-card-text">{{ item.label }}</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
+                <!-- UPDATE -->
+                @if (updateItems().length > 0) {
+                    <div class="wizard-zone wizard-zone--stagger-2">
+                        <div class="wizard-zone-header">
+                            <span class="wizard-zone-label">{{ zoneLabels().update.label }}</span>
+                            <span class="wizard-zone-count">{{ updateItems().length }}</span>
+                            <button class="wizard-select-all" (click)="toggleAllInSection('update')">
+                                {{ allUpdatesSelected() ? 'Deselect all' : 'Select all' }}
+                            </button>
+                        </div>
+                        <p class="wizard-zone-hint">{{ zoneLabels().update.hint }}</p>
+                        <div class="wizard-cards">
+                            @for (item of updateItems(); track item.id) {
+                                <label class="wizard-card wizard-card--update"
+                                       [class.wizard-card--unchecked]="!item.accepted">
+                                    <input type="checkbox"
+                                           [checked]="item.accepted"
+                                           (change)="toggleSuggestion(item)"
+                                           class="wizard-toggle" />
+                                    <div class="wizard-card-body">
+                                        @if (item.isUserItem) {
+                                            <span class="wizard-badge wizard-badge--inline">your item</span>
+                                        }
+                                        <div class="wizard-diff">
+                                            <span class="wizard-diff-from">{{ item.label }}</span>
+                                            <span class="wizard-diff-to">{{ item.description }}</span>
+                                        </div>
+                                        @if (item.reason) {
+                                            <span class="wizard-card-reason">{{ item.reason }}</span>
+                                        }
+                                    </div>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <!-- ADD -->
+                @if (addItems().length > 0) {
+                    <div class="wizard-zone wizard-zone--stagger-3">
+                        <div class="wizard-zone-header">
+                            <span class="wizard-zone-label">{{ zoneLabels().add.label }}</span>
+                            <span class="wizard-zone-count">{{ addItems().length }}</span>
+                            <button class="wizard-select-all" (click)="toggleAllInSection('add')">
+                                {{ allAddsSelected() ? 'Deselect all' : 'Select all' }}
+                            </button>
+                        </div>
+                        <p class="wizard-zone-hint">{{ zoneLabels().add.hint }}</p>
+                        <div class="wizard-cards">
+                            @for (item of addItems(); track item.id) {
+                                <label class="wizard-card wizard-card--add"
+                                       [class.wizard-card--unchecked]="!item.accepted">
+                                    <input type="checkbox"
+                                           [checked]="item.accepted"
+                                           (change)="toggleSuggestion(item)"
+                                           class="wizard-toggle" />
+                                    <div class="wizard-card-body">
+                                        <span class="wizard-card-title">{{ item.label }}</span>
+                                        @if (item.description) {
+                                            <span class="wizard-card-desc">{{ item.description }}</span>
+                                        }
+                                        @if (item.reason) {
+                                            <span class="wizard-card-reason">{{ item.reason }}</span>
+                                        }
+                                    </div>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <!-- REMOVE -->
+                @if (removeItems().length > 0) {
+                    <div class="wizard-zone wizard-zone--stagger-4">
+                        <div class="wizard-zone-header">
+                            @if (hasUserRemoves()) {
+                                <span class="wizard-zone-label">{{ zoneLabels().removeUser.label }}</span>
+                                <span class="wizard-zone-count">{{ removeItems().length }}</span>
+                                <button class="wizard-select-all" (click)="toggleAllInSection('remove')">
+                                    {{ allRemovesSelected() ? 'Deselect all' : 'Select all' }}
+                                </button>
+                            } @else {
+                                <span class="wizard-zone-label">{{ zoneLabels().removeLlm.label }}</span>
+                                <span class="wizard-zone-count">{{ removeItems().length }}</span>
+                            }
+                        </div>
+                        @if (hasUserRemoves()) {
+                            <p class="wizard-zone-hint">{{ zoneLabels().removeUser.hint }}</p>
+                        } @else {
+                            <p class="wizard-zone-hint">{{ zoneLabels().removeLlm.hint }}</p>
+                        }
+                        <div class="wizard-cards">
+                            @for (item of removeItems(); track item.id) {
+                                @if (item.isUserItem) {
+                                    <label class="wizard-card wizard-card--remove-user"
+                                           [class.wizard-card--unchecked]="!item.accepted">
+                                        <input type="checkbox"
+                                               [checked]="item.accepted"
+                                               (change)="toggleSuggestion(item)"
+                                               class="wizard-toggle" />
+                                        <div class="wizard-card-body">
+                                            <span class="wizard-badge wizard-badge--inline">your item</span>
+                                            <span class="wizard-card-title">{{ item.label }}</span>
+                                            @if (item.reason) {
+                                                <span class="wizard-card-reason wizard-card-reason--warn">{{ item.reason }}</span>
+                                            }
+                                        </div>
+                                    </label>
+                                } @else {
+                                    <div class="wizard-card wizard-card--remove">
+                                        <span class="wizard-card-text">{{ item.label }}</span>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+
+                }
+            </div>
+        }
+
+        <!-- Footer -->
+        <div class="wizard-footer">
+            <div class="wizard-footer-left">
+                @if (currentGroupIndex() > 0) {
+                    <button class="wizard-btn-back" (click)="onGoBack()">
+                        &larr; Previous
+                    </button>
+                }
+                <button class="wizard-btn-skip" (click)="onSkipAll()">
+                    {{ isLastGroup() ? 'Dismiss all' : 'Skip this category' }}
+                </button>
+            </div>
+            <button class="wizard-btn-apply" (click)="onAcceptSelected()">
+                @if (isLastGroup()) {
+                    Apply selected
+                } @else {
+                    Next category
+                }
+                @if (acceptedCount() > 0) {
+                    <span class="wizard-btn-count">{{ acceptedCount() }}</span>
+                }
+            </button>
+        </div>
+
+    </div>
+</div>

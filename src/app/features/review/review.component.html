@@ -1,0 +1,230 @@
+        <div class="page">
+            <!-- Header -->
+            <header class="page-header">
+                <div class="header-content">
+                    <h1 class="page-title">Review Queue</h1>
+                    <p class="page-subtitle">Approve or reject translations submitted for review</p>
+                </div>
+                @if (queueCount() > 0) {
+                    <span class="pending-badge">{{ queueCount() }} pending</span>
+                }
+            </header>
+
+            @if (!canReview()) {
+                <!-- No Review Access -->
+                <div class="empty-state">
+                    <div class="empty-illustration">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 8v4M12 16h.01"/>
+                        </svg>
+                    </div>
+                    <h2 class="empty-headline">Review access required</h2>
+                    <p class="empty-description">
+                        You don't have reviewer permissions for any playbooks or languages.
+                        Contact your workspace admin to request access.
+                    </p>
+                </div>
+            } @else if (queueCount() === 0) {
+                <!-- Empty Queue -->
+                <div class="empty-state">
+                    <div class="empty-illustration success">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <h2 class="empty-headline">All caught up</h2>
+                    <p class="empty-description">
+                        No translations waiting for review. New submissions will appear here
+                        when your team members translate content.
+                    </p>
+                </div>
+            } @else {
+                <!-- Filter Bar -->
+                <div class="filter-bar">
+                    <!-- Search Box -->
+                    <div class="search-box">
+                        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="M21 21l-4.35-4.35"/>
+                        </svg>
+                        <input
+                            type="text"
+                            class="search-input"
+                            placeholder="Search translations..."
+                            [ngModel]="searchQuery()"
+                            (ngModelChange)="onSearchChange($event)"
+                        />
+                        @if (searchQuery()) {
+                            <button class="search-clear" (click)="clearSearch()">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M18 6L6 18M6 6l12 12"/>
+                                </svg>
+                            </button>
+                        }
+                    </div>
+
+                    <button class="sort-toggle" (click)="toggleSort()">
+                        Sort: {{ sortBy() === 'date' ? 'Date' : 'Risk' }}
+                    </button>
+
+                    <div class="filter-dropdowns">
+                        <!-- Playbook Filter -->
+                        <div class="filter-dropdown" [class.open]="showPlaybookDropdown()">
+                            <button class="filter-dropdown-trigger" (click)="togglePlaybookDropdown(); $event.stopPropagation()">
+                                <span class="filter-label">
+                                    @if (selectedPlaybook()) {
+                                        {{ getPlaybookName(selectedPlaybook()) }}
+                                    } @else {
+                                        All Playbooks
+                                    }
+                                </span>
+                                <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="6 9 12 15 18 9"/>
+                                </svg>
+                            </button>
+                            @if (showPlaybookDropdown()) {
+                                <div class="filter-dropdown-menu" (click)="$event.stopPropagation()">
+                                    <button class="filter-option" [class.active]="!selectedPlaybook()" (click)="selectPlaybook('')">
+                                        All Playbooks
+                                        @if (!selectedPlaybook()) {
+                                            <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                        }
+                                    </button>
+                                    @for (pbKey of uniquePlaybooks(); track pbKey) {
+                                        <button class="filter-option" [class.active]="selectedPlaybook() === pbKey" (click)="selectPlaybook(pbKey)">
+                                            {{ getPlaybookName(pbKey) }}
+                                            @if (selectedPlaybook() === pbKey) {
+                                                <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                            }
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Language Filter -->
+                        <div class="filter-dropdown" [class.open]="showLangDropdown()">
+                            <button class="filter-dropdown-trigger" (click)="toggleLangDropdown(); $event.stopPropagation()">
+                                <span class="filter-label">
+                                    @if (selectedLangPair()) {
+                                        {{ getSelectedLangPairLabel() }}
+                                    } @else {
+                                        All Languages
+                                    }
+                                </span>
+                                <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="6 9 12 15 18 9"/>
+                                </svg>
+                            </button>
+                            @if (showLangDropdown()) {
+                                <div class="filter-dropdown-menu" (click)="$event.stopPropagation()">
+                                    <button class="filter-option" [class.active]="!selectedLangPair()" (click)="selectLangPair('')">
+                                        All Languages
+                                        @if (!selectedLangPair()) {
+                                            <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                        }
+                                    </button>
+                                    @for (pair of uniqueLangPairs(); track pair.source + pair.target) {
+                                        <button class="filter-option" [class.active]="selectedLangPair() === pair.source + '|' + pair.target" (click)="selectLangPair(pair.source + '|' + pair.target)">
+                                            {{ formatLangPair(pair.source, pair.target) }}
+                                            @if (selectedLangPair() === pair.source + '|' + pair.target) {
+                                                <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                            }
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Info -->
+                <div class="results-info">
+                    {{ filteredQueue().length }} translation{{ filteredQueue().length !== 1 ? 's' : '' }} pending review
+                </div>
+
+                <!-- Queue List - Table Layout for Full Text -->
+                <div class="queue-table">
+                    <!-- Table Header -->
+                    <div class="table-header">
+                        <div class="col-source">Source</div>
+                        <div class="col-target">Translation</div>
+                        <div class="col-pipeline">Pipeline</div>
+                        <div class="col-meta">Details</div>
+                    </div>
+
+                    <!-- Table Rows -->
+                    @for (item of filteredQueue(); track item.id) {
+                        <div class="table-row" (click)="openEditor(item)">
+                            <div class="col-source">
+                                <div class="text-content">{{ item.sourceText }}</div>
+                            </div>
+                            <div class="col-target">
+                                <div class="text-content translation">{{ item.targetText }}</div>
+                            </div>
+                            <div class="col-pipeline">
+                                @if (hasWorkflow(item)) {
+                                    <app-workflow-progress
+                                        [pipelineConfig]="getWorkflowConfig(item)"
+                                        [currentColumnIndex]="getWorkflowColumnIndex(item)"
+                                        [stageResults]="getWorkflowStageResults(item)"
+                                        [compact]="true" />
+                                    @if (getWorkflowStageName(item); as stageName) {
+                                        <span class="pipeline-stage-name">{{ stageName }}</span>
+                                    }
+                                } @else {
+                                    <span class="simple-review-badge">Simple Review</span>
+                                }
+                            </div>
+                            <div class="col-meta">
+                                <div class="meta-stack">
+                                    <span class="playbook-tag">{{ getPlaybookName(item.playbookKey) }}</span>
+                                    <span class="lang-pair">
+                                        {{ formatLangName(item.sourceLang) }} → {{ formatLangName(item.targetLang) }}
+                                    </span>
+                                    @if (getApprovalProgress(item); as progress) {
+                                        <span class="approval-badge" [class.user-approved]="progress.userApproved">
+                                            @if (progress.userApproved) {
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                                            }
+                                            {{ progress.current }}/{{ progress.required }} approvals
+                                        </span>
+                                    }
+                                    @if (item.risk) {
+                                        <span class="risk-badge" [class.risk-low]="item.risk.riskLevel === 'low'"
+                                              [class.risk-medium]="item.risk.riskLevel === 'medium'"
+                                              [class.risk-high]="item.risk.riskLevel === 'high'"
+                                              [title]="item.risk.riskFactors.join(', ')">
+                                            {{ item.risk.riskLevel === 'high' && item.risk.primaryRiskDimension
+                                               ? 'High: ' + item.risk.primaryRiskDimension
+                                               : item.risk.riskLevel | titlecase }}
+                                        </span>
+                                    }
+                                    <div class="submitter">
+                                        <span class="avatar">{{ getInitials(item.createdByName) }}</span>
+                                        <span class="name">{{ item.createdByName || 'Unknown' }}</span>
+                                    </div>
+                                    <time class="timestamp">{{ formatTime(item.createdAt) }}</time>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- Review Editor Modal -->
+            <app-review-editor
+                [translation]="selectedTranslation()"
+                [isOpen]="editorOpen()"
+                [pipelineConfig]="selectedPipelineConfig()"
+                [currentColumnIndex]="selectedColumnIndex()"
+                [stageResults]="selectedStageResults()"
+                [workflowStatus]="selectedWorkflowStatus()"
+                [actionInProgress]="actionInProgress()"
+                (close)="closeEditor()"
+                (approve)="onApprove($event)"
+                (reject)="onReject($event)"
+                (cancelWorkflow)="onCancelWorkflow($event)"
+            />
+        </div>

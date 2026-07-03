@@ -1,0 +1,18 @@
+/**
+ * Document Queue Panel Component Styles
+ *
+ * NOTE: Main styles are in translate.component.scss since we use
+ * ViewEncapsulation.None for consistent styling across the translate page.
+ *
+ * This file is intentionally minimal - the parent component's SCSS
+ * already contains all document queue styles:
+ * - .doc-zone (container)
+ * - .doc-zone-empty (empty state)
+ * - .doc-queue-list (queue list)
+ * - .doc-queue-row (individual row)
+ * - .doc-row-* (row elements)
+ * - .doc-queue-summary (summary)
+ * - .doc-zone-drop-hint (drop hint)
+ */
+
+/* Component-specific overrides can be added here if needed */

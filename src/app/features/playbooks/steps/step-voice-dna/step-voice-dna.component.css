@@ -1,0 +1,877 @@
+/* Step Voice DNA styles are inherited from parent playbook-form.component.css
+   via ::ng-deep or ViewEncapsulation.None. Step-specific overrides go here. */
+
+:host {
+    display: block;
+}
+
+.vt-zone-1 {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.45rem, 2.5vw, 2.25rem);
+    margin: 0 0 var(--space-6);
+    padding: clamp(1.75rem, 3vw, 2.75rem);
+    border: 1px solid rgba(26, 21, 18, 0.06);
+    border-radius: 28px;
+    background:
+        radial-gradient(circle at 82% 7%, rgba(184, 115, 51, 0.07), transparent 28%),
+        rgba(255, 255, 255, 0.78);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.72) inset,
+        0 28px 70px -52px rgba(31, 26, 20, 0.28);
+    transition:
+        border-color var(--duration-fast) var(--ease-out),
+        box-shadow var(--duration-fast) var(--ease-out),
+        background var(--duration-fast) var(--ease-out);
+}
+
+.vt-zone-1:focus-within {
+    border-color: rgba(184, 115, 51, 0.18);
+    background:
+        radial-gradient(circle at 82% 7%, rgba(184, 115, 51, 0.09), transparent 30%),
+        rgba(255, 255, 255, 0.9);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.78) inset,
+        0 32px 78px -54px rgba(31, 26, 20, 0.34);
+}
+
+.voice-characteristics-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 29rem);
+    gap: clamp(1.25rem, 3vw, 3rem);
+    align-items: center;
+}
+
+.voice-characteristics-intro {
+    min-width: 0;
+}
+
+.vt-zone-1 .voice-narrative-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.15rem;
+    min-height: 1.75rem;
+    margin-bottom: 1rem;
+    padding: 0 0.95rem;
+    border-radius: 9999px;
+    background: rgba(184, 115, 51, 0.1);
+    color: var(--copper-500, #9A5F27);
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.voice-characteristics-intro h3 {
+    margin: 0;
+    color: #30343a;
+    font-family: var(--font-display, var(--font-ui));
+    font-size: clamp(2.15rem, 4vw, 3.1rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: 0;
+}
+
+.voice-characteristics-intro p,
+.voice-characteristics-editor-head p,
+.voice-characteristics-why p,
+.voice-characteristics-guidance p {
+    color: #6b7078;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 600;
+    line-height: 1.65;
+}
+
+.voice-characteristics-intro p {
+    max-width: 33rem;
+    margin: 1rem 0 0;
+    font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+}
+
+.voice-characteristics-why {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 1.2rem;
+    padding: 1.55rem 1.7rem;
+    border: 1px solid rgba(184, 115, 51, 0.08);
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 5% 12%, rgba(184, 115, 51, 0.1), transparent 38%),
+        rgba(184, 115, 51, 0.055);
+}
+
+.voice-characteristics-why strong,
+.voice-characteristics-guidance strong,
+.voice-characteristics-editor-head h4,
+.voice-characteristics-examples h4 {
+    display: block;
+    margin: 0;
+    color: #30343a;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.voice-characteristics-why p,
+.voice-characteristics-guidance p {
+    margin: 0.45rem 0 0;
+}
+
+.voice-characteristics-divider {
+    height: 1px;
+    background: rgba(11, 13, 16, 0.08);
+}
+
+.voice-characteristics-editor-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.voice-characteristics-editor-head p {
+    margin: 0.75rem 0 0;
+}
+
+.voice-characteristics-editor-head > span {
+    flex: 0 0 auto;
+    color: #6b7078;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 800;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.voice-characteristics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem 1.35rem;
+}
+
+.voice-characteristic-card,
+.voice-characteristic-add {
+    min-width: 0;
+    min-height: 4rem;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0 1rem;
+}
+
+.voice-characteristic-card {
+    border: 1px solid rgba(184, 115, 51, 0.16);
+    background: rgba(255, 255, 255, 0.62);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.62) inset;
+    transition:
+        border-color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out),
+        box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.voice-characteristic-card:focus-within {
+    border-color: rgba(184, 115, 51, 0.44);
+    background: rgba(255, 255, 255, 0.86);
+    box-shadow:
+        0 0 0 3px rgba(184, 115, 51, 0.08),
+        0 1px 0 rgba(255, 255, 255, 0.72) inset;
+}
+
+.voice-characteristic-icon,
+.voice-characteristic-add-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    flex: 0 0 2.35rem;
+    border-radius: 9999px;
+}
+
+.voice-characteristic-icon {
+    color: var(--copper, #B87333);
+    background: rgba(184, 115, 51, 0.1);
+}
+
+.voice-characteristic-add-icon {
+    color: #6b7078;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.voice-characteristic-input,
+.voice-characteristic-add input {
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #30343a;
+    font: inherit;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    line-height: 1.25;
+}
+
+.voice-characteristic-input {
+    flex: 1 1 auto;
+    font-weight: 800;
+}
+
+.voice-characteristic-input::placeholder,
+.voice-characteristic-add input::placeholder {
+    color: rgba(107, 112, 120, 0.68);
+}
+
+.voice-characteristic-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 2rem;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: #30343a;
+    cursor: pointer;
+    transition:
+        background-color var(--duration-fast) var(--ease-out),
+        color var(--duration-fast) var(--ease-out);
+}
+
+.voice-characteristic-remove:hover {
+    background: rgba(184, 115, 51, 0.08);
+    color: var(--copper-500, #9A5F27);
+}
+
+.voice-characteristic-add {
+    border: 1px dashed rgba(107, 112, 120, 0.24);
+    background: rgba(255, 255, 255, 0.42);
+    color: #6b7078;
+    cursor: text;
+}
+
+.voice-characteristic-add input {
+    flex: 1 1 auto;
+    font-style: italic;
+    font-weight: 600;
+}
+
+.voice-characteristic-add--disabled {
+    opacity: 0.58;
+    cursor: not-allowed;
+}
+
+.voice-characteristics-guidance {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.45rem;
+    border: 1px solid rgba(60, 135, 214, 0.07);
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at 0% 0%, rgba(69, 144, 226, 0.11), transparent 34%),
+        rgba(69, 144, 226, 0.065);
+}
+
+.voice-characteristics-examples {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.voice-characteristics-examples .voice-example-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin: 0;
+}
+
+.voice-characteristics-examples .voice-example-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid rgba(184, 115, 51, 0.12);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.62);
+    color: #686d78;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 800;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.58) inset;
+    cursor: pointer;
+    transition:
+        border-color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out),
+        color var(--duration-fast) var(--ease-out),
+        box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.voice-characteristics-examples .voice-example-chip:hover:not(:disabled) {
+    border-color: rgba(184, 115, 51, 0.28);
+    background: rgba(255, 255, 255, 0.8);
+    color: var(--copper-500, #9A5F27);
+    box-shadow: 0 14px 28px -24px rgba(154, 95, 39, 0.6);
+}
+
+.voice-characteristics-examples .voice-example-chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.56;
+}
+
+.voice-characteristics-examples .voice-chip-icon {
+    display: inline-flex;
+    color: var(--copper, #B87333);
+}
+
+@media (max-width: 960px) {
+    .voice-characteristics-hero {
+        grid-template-columns: 1fr;
+    }
+
+    .voice-characteristics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .vt-zone-1 {
+        padding: 1.25rem;
+        border-radius: 22px;
+    }
+
+    .voice-characteristics-editor-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .voice-characteristics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .voice-characteristics-why,
+    .voice-characteristics-guidance {
+        grid-template-columns: 1fr;
+    }
+}
+
+.voice-narrative-subsection .voice-statement-field {
+    width: 100%;
+    margin: 0;
+}
+
+.voice-narrative-subsection .voice-statement-textarea {
+    min-height: 10.5rem;
+    padding: 1.35rem 1.55rem;
+    border-color: rgba(184, 115, 51, 0.28);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.74);
+    color: #30343a;
+    font-family: var(--font-ui, inherit);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.72;
+    letter-spacing: 0;
+    overflow: hidden;
+    resize: none;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) inset;
+}
+
+.voice-narrative-subsection .voice-statement-textarea::placeholder {
+    color: rgba(107, 112, 120, 0.58);
+    font-family: var(--font-ui, inherit);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.72;
+}
+
+@media (max-width: 1180px) {
+    .voice-narrative-subsection .voice-narrative-field-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.15rem;
+    }
+
+    .voice-narrative-subsection .voice-field-copy p {
+        max-width: 34rem;
+    }
+}
+
+.voice-narrative-subsection .voice-example-panel .voice-chip-icon {
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: 0 0 1.35rem;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, var(--copper, #B87333), var(--copper-500, #9A5F27));
+    color: #fff;
+    box-shadow: 0 10px 20px -16px rgba(154, 95, 39, 0.85);
+}
+
+.voice-narrative-subsection .voice-example-panel .voice-example-chip {
+    border-color: rgba(184, 115, 51, 0.16);
+    background:
+        radial-gradient(circle at 0% 0%, rgba(184, 115, 51, 0.13), transparent 72%),
+        rgba(184, 115, 51, 0.075);
+}
+
+.voice-narrative-subsection .voice-example-panel .voice-example-chip:hover {
+    border-color: rgba(184, 115, 51, 0.3);
+    background:
+        radial-gradient(circle at 0% 0%, rgba(184, 115, 51, 0.18), transparent 72%),
+        rgba(184, 115, 51, 0.12);
+}
+
+.voice-narrative-subsection .voice-example-panel .voice-chip-icon svg,
+.voice-narrative-subsection .voice-example-panel .voice-chip-icon svg path {
+    fill: currentColor;
+    stroke: currentColor;
+}
+
+.vt-zone-2,
+.vt-zone-3 {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1.45rem, 2.5vw, 2.25rem);
+    margin: 0 0 var(--space-6);
+    padding: clamp(1.75rem, 3vw, 2.75rem);
+    border: 1px solid rgba(26, 21, 18, 0.06);
+    border-radius: 28px;
+    background:
+        radial-gradient(circle at 82% 7%, rgba(184, 115, 51, 0.07), transparent 28%),
+        rgba(255, 255, 255, 0.78);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.72) inset,
+        0 28px 70px -52px rgba(31, 26, 20, 0.28);
+    transition:
+        border-color var(--duration-fast) var(--ease-out),
+        box-shadow var(--duration-fast) var(--ease-out),
+        background var(--duration-fast) var(--ease-out);
+}
+
+.vt-zone-2:focus-within,
+.vt-zone-3:focus-within {
+    border-color: rgba(184, 115, 51, 0.18);
+    background:
+        radial-gradient(circle at 82% 7%, rgba(184, 115, 51, 0.09), transparent 30%),
+        rgba(255, 255, 255, 0.9);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.78) inset,
+        0 32px 78px -54px rgba(31, 26, 20, 0.34);
+}
+
+.voice-design-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 29rem);
+    gap: clamp(1.25rem, 3vw, 3rem);
+    align-items: center;
+}
+
+.voice-design-intro {
+    min-width: 0;
+}
+
+.vt-zone-2 .voice-narrative-number,
+.vt-zone-3 .voice-narrative-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.15rem;
+    min-height: 1.75rem;
+    margin-bottom: 1rem;
+    padding: 0 0.95rem;
+    border-radius: 9999px;
+    background: rgba(184, 115, 51, 0.1);
+    color: var(--copper-500, #9A5F27);
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.voice-design-intro h3 {
+    margin: 0;
+    color: #30343a;
+    font-family: var(--font-display, var(--font-ui));
+    font-size: clamp(2.15rem, 4vw, 3.1rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: 0;
+}
+
+.voice-design-intro p,
+.voice-design-editor-head p,
+.voice-design-why p,
+.voice-design-guidance p {
+    color: #6b7078;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 600;
+    line-height: 1.65;
+}
+
+.voice-design-intro p {
+    max-width: 34rem;
+    margin: 1rem 0 0;
+    font-size: clamp(0.95rem, 1.4vw, 1.1rem);
+}
+
+.voice-design-why {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 1.2rem;
+    padding: 1.55rem 1.7rem;
+    border: 1px solid rgba(184, 115, 51, 0.08);
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 5% 12%, rgba(184, 115, 51, 0.1), transparent 38%),
+        rgba(184, 115, 51, 0.055);
+}
+
+.voice-design-why strong,
+.voice-design-guidance strong,
+.voice-design-editor-head h4 {
+    display: block;
+    margin: 0;
+    color: #30343a;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.voice-design-why p,
+.voice-design-guidance p {
+    margin: 0.45rem 0 0;
+}
+
+.voice-design-divider {
+    height: 1px;
+    background: rgba(11, 13, 16, 0.08);
+}
+
+.voice-design-editor-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.voice-design-editor-head p {
+    margin: 0.75rem 0 0;
+}
+
+.voice-design-editor-head > span {
+    flex: 0 0 auto;
+    color: #6b7078;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 800;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.voice-design-guidance {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.45rem;
+    border: 1px solid rgba(60, 135, 214, 0.07);
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at 0% 0%, rgba(69, 144, 226, 0.11), transparent 34%),
+        rgba(69, 144, 226, 0.065);
+}
+
+.vt-zone-2 .trait-articles,
+.vt-zone-3 .guideline-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+.vt-zone-2 .trait-article-card,
+.vt-zone-2 .ghost-article-card,
+.vt-zone-3 .guideline-card,
+.vt-zone-3 .ghost-guideline-card {
+    position: relative;
+    min-width: 0;
+    border: 1px solid rgba(184, 115, 51, 0.14);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.62);
+    padding: 1rem 1.1rem;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.62) inset;
+    transition:
+        border-color var(--duration-fast) var(--ease-out),
+        background-color var(--duration-fast) var(--ease-out),
+        box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.vt-zone-2 .trait-article-card:hover,
+.vt-zone-2 .ghost-article-card:hover,
+.vt-zone-3 .guideline-card:hover,
+.vt-zone-3 .ghost-guideline-card:hover {
+    border-color: rgba(184, 115, 51, 0.28);
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.72) inset,
+        0 14px 28px -24px rgba(154, 95, 39, 0.42);
+}
+
+.vt-zone-2 .trait-article-card:focus-within,
+.vt-zone-2 .ghost-article-card:focus-within,
+.vt-zone-3 .guideline-card:focus-within,
+.vt-zone-3 .ghost-guideline-card:focus-within {
+    border-color: rgba(184, 115, 51, 0.42);
+    background: rgba(255, 255, 255, 0.86);
+    box-shadow:
+        0 0 0 3px rgba(184, 115, 51, 0.08),
+        0 1px 0 rgba(255, 255, 255, 0.72) inset;
+}
+
+.vt-zone-2 .trait-article-header,
+.vt-zone-3 .guideline-card-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.9rem;
+    margin: 0;
+}
+
+.vt-zone-3 .guideline-card-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.vt-zone-2 .trait-article-num,
+.vt-zone-3 .guideline-card-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    flex: 0 0 2.35rem;
+    border-radius: 9999px;
+    background: rgba(184, 115, 51, 0.1);
+    color: var(--copper-500, #9A5F27);
+    font-family: var(--font-ui);
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 850;
+    letter-spacing: 0;
+}
+
+.vt-zone-2 .trait-article-name,
+.vt-zone-3 .guideline-card-category {
+    min-width: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #30343a;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.25;
+    padding: 0.4rem 0.15rem;
+    outline: 0;
+}
+
+.vt-zone-2 .trait-article-name:focus,
+.vt-zone-3 .guideline-card-category:focus {
+    background: rgba(184, 115, 51, 0.045);
+    color: #30343a;
+}
+
+.vt-zone-2 .trait-article-name::placeholder,
+.vt-zone-3 .guideline-card-category::placeholder {
+    color: rgba(107, 112, 120, 0.68);
+    font-weight: 600;
+}
+
+.vt-zone-2 .trait-article-body,
+.vt-zone-3 .guideline-card-body {
+    margin: 1rem 0 0;
+}
+
+.vt-zone-2 .trait-article-body textarea,
+.vt-zone-3 .guideline-card-body textarea {
+    width: 100%;
+    min-height: 4.25rem;
+    border: 1px solid rgba(26, 21, 18, 0.08);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.58);
+    color: #30343a;
+    font-family: var(--font-body);
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 600;
+    line-height: 1.55;
+    padding: 0.85rem 0.95rem;
+    resize: vertical;
+    outline: 0;
+}
+
+.vt-zone-2 .trait-article-body textarea:focus,
+.vt-zone-3 .guideline-card-body textarea:focus {
+    border-color: rgba(184, 115, 51, 0.34);
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 0 0 3px rgba(184, 115, 51, 0.07);
+}
+
+.vt-zone-2 .trait-article-body textarea::placeholder,
+.vt-zone-3 .guideline-card-body textarea::placeholder {
+    color: rgba(107, 112, 120, 0.68);
+    font-style: normal;
+}
+
+.vt-zone-2 .trait-article-phrases,
+.vt-zone-3 .guideline-card-footer {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(26, 21, 18, 0.07);
+}
+
+.vt-zone-2 .trait-article-phrases-label {
+    display: block;
+    margin-bottom: 0.7rem;
+    color: #6b7078;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 800;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.vt-zone-2 .trait-article-phrases .chip-input-inline {
+    border: 1px solid rgba(26, 21, 18, 0.08);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.58);
+    min-height: 2.75rem;
+    padding: 0.35rem 0.55rem;
+}
+
+.vt-zone-2 .chip-item {
+    min-height: 2rem;
+    padding: 0 0.7rem;
+    border: 1px solid rgba(184, 115, 51, 0.12);
+    border-radius: 9999px;
+    background: rgba(184, 115, 51, 0.07);
+    color: #30343a;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 700;
+}
+
+.vt-zone-2 .chip-text-add {
+    color: #30343a;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 600;
+}
+
+.vt-zone-2 .intensity-toggle,
+.vt-zone-3 .intensity-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border: 1px solid rgba(26, 21, 18, 0.07);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.54);
+}
+
+.vt-zone-2 .intensity-btn,
+.vt-zone-3 .intensity-btn {
+    min-height: 2rem;
+    padding: 0 0.7rem;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: #6b7078;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.vt-zone-2 .intensity-btn:first-child,
+.vt-zone-2 .intensity-btn:last-child,
+.vt-zone-3 .intensity-btn:first-child,
+.vt-zone-3 .intensity-btn:last-child {
+    border-radius: 9999px;
+}
+
+.vt-zone-2 .intensity-btn.active,
+.vt-zone-3 .intensity-btn.active {
+    background: linear-gradient(135deg, var(--copper, #B87333), var(--copper-500, #9A5F27));
+    color: #fff;
+}
+
+.vt-zone-2 .btn-remove-sm,
+.vt-zone-3 .btn-remove-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: #30343a;
+    cursor: pointer;
+}
+
+.vt-zone-2 .btn-remove-sm:hover,
+.vt-zone-3 .btn-remove-sm:hover {
+    background: rgba(184, 115, 51, 0.08);
+    color: var(--copper-500, #9A5F27);
+}
+
+.vt-zone-2 .ghost-card,
+.vt-zone-3 .ghost-card {
+    opacity: 1;
+}
+
+.vt-zone-2 .ghost-card-prompt,
+.vt-zone-3 .ghost-card-prompt {
+    color: #6b7078;
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 700;
+    font-style: normal;
+}
+
+.vt-zone-2 .ghost-article-card .ghost-card-input.trait-article-name {
+    padding-left: 0.75rem;
+}
+
+.vt-zone-3 .ghost-guideline-card .ghost-card-input.guideline-card-category {
+    padding-left: 0.75rem;
+}
+
+@media (max-width: 960px) {
+    .voice-design-hero {
+        grid-template-columns: 1fr;
+    }
+
+    .vt-zone-2 .trait-article-header {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .vt-zone-2 .trait-article-intensity {
+        grid-column: 1 / -1;
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .vt-zone-2,
+    .vt-zone-3 {
+        padding: 1.25rem;
+        border-radius: 22px;
+    }
+
+    .voice-design-editor-head {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .voice-design-why,
+    .voice-design-guidance {
+        grid-template-columns: 1fr;
+    }
+}

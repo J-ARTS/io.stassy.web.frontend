@@ -1,0 +1,2696 @@
+openapi: 3.0.3
+info:
+  title: STASSY Playbook Service API
+  description: |
+    RESTful API for managing translation playbooks, team collaboration,
+    LLM-powered auto-generation, and versioned voice profiles.
+
+    ## Overview
+
+    Playbooks are the core configuration unit for translation in STASSY. Each playbook
+    defines a complete voice profile: identity (name, headline, manifesto), voice DNA
+    (tone pillars, communication rules), vocabulary (terms to use/avoid/preserve),
+    examples (before/after translations), and governance (versioning, lock state).
+
+    ## Authentication
+    All endpoints require a valid Bearer Token (JWT) in the Authorization header.
+    Mutation endpoints additionally require a CSRF token via the `X-XSRF-TOKEN` header.
+
+    ## Rate Limiting
+    - **Read operations**: No rate limit
+    - **Write operations** (POST, PUT, DELETE on playbooks/team): 60 requests per minute per user
+    - **Auto-generate**: 10 requests per minute per user
+    - Rate limit headers (`X-RateLimit-Limit`, `X-RateLimit-Remaining`) are included in responses
+
+    ## Error Handling
+    All endpoints follow a consistent error format (see Error schema).
+    See shared/error-codes.md for the full error code catalog.
+
+    ## Access Control
+    - **Read access**: Team members (any role), playbook creator, or system default playbooks (visible to all)
+    - **Edit access**: primary_owner, co_owner, or user roles
+    - **Team management**: primary_owner or co_owner roles
+    - **Delete**: primary_owner only
+    - **Ownership transfer**: primary_owner only
+  version: 1.0.0
+  contact:
+    name: STASSY Development Team
+
+servers:
+  - url: http://localhost:3000/v1
+    description: Local Development
+  - url: https://staging-api.stassy.io/v1
+    description: Staging
+  - url: https://api.stassy.io/v1
+    description: Production
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Playbooks
+    description: Playbook CRUD operations (create, read, update, delete, copy)
+  - name: Playbook Versions
+    description: Version history for playbooks
+  - name: Playbook Team
+    description: Team member management and ownership transfer
+  - name: Auto-Generation
+    description: LLM-powered playbook generation from uploaded documents
+  - name: Content Types
+    description: Custom content type management (workspace-scoped)
+
+paths:
+  # ============================================================================
+  # PLAYBOOK CRUD ENDPOINTS
+  # ============================================================================
+
+  /workspaces/{workspaceId}/playbooks:
+    get:
+      tags:
+        - Playbooks
+      summary: List all playbooks
+      description: |
+        Returns all playbooks the authenticated user has read access to.
+        System default playbooks are excluded unless `includeSystem=true`.
+        Access is filtered per user: only playbooks where the user is a team member,
+        the creator, or system defaults (when included) are returned.
+      operationId: listPlaybooks
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: includeSystem
+          in: query
+          description: Include system default playbooks in the response
+          required: false
+          schema:
+            type: string
+            enum: ['true', 'false']
+            default: 'false'
+          example: 'true'
+      responses:
+        '200':
+          description: Playbooks successfully retrieved
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Playbook'
+              example:
+                data:
+                  - playbookKey: "playbook-a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                    name: "Marketing Voice"
+                    headline: "Bold and energetic marketing content"
+                    manifesto: "We speak with confidence and clarity."
+                    bgTint: "#B87333"
+                    language: "German"
+                    isSystemDefault: false
+                    content:
+                      type: "marketing"
+                      surface: "website"
+                      audience: "young professionals"
+                    translationIntent:
+                      mode: "balanced"
+                      preserveStructure: false
+                    tone:
+                      voiceStatement: "We sound confident and modern."
+                      pillars: []
+                    rules: []
+                    messaging: []
+                    examples: []
+                    vocabulary:
+                      doNotTranslate: []
+                      forbiddenTerms: []
+                      preferredTerminology: []
+                      pronounPolicies: []
+                      recommendedPhrases: []
+                      alwaysPreserve: []
+                      placeholderPatterns: []
+                    references:
+                      sourceLanguage: ""
+                      targetLanguage: ""
+                      sourceDocs: []
+                      targetDocs: []
+                      packs: []
+                      injection:
+                        enabled: false
+                        maxSnippets: 0
+                        strategy: "topK"
+                        strength: 0
+                    governance:
+                      versionId: "playbook-a1b2c3d4-e5f6-7890-abcd-ef1234567890-1.0.0"
+                      version: "1.0.0"
+                      locked: false
+                      createdByUserId: "user-001"
+                      createdAt: "2025-06-15T10:00:00.000Z"
+                      status: "Active"
+                      changeNote: "Initial version"
+                    team:
+                      primaryOwnerId: "user-001"
+                      members:
+                        - memberId: "user-001"
+                          memberName: "Jane Doe"
+                          memberInitials: "JD"
+                          role: "primary_owner"
+                          canReview: false
+                          addedAt: "2025-06-15T10:00:00.000Z"
+                          addedByUserId: "user-001"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags:
+        - Playbooks
+      summary: Create new playbook
+      description: |
+        Creates a new playbook with a server-generated key (`playbook-{uuid}`).
+        The authenticated user is automatically set as the primary owner.
+
+        **Side effects:**
+        - A version snapshot (v1.0.0) is created atomically
+        - A compiled translation prompt is generated and stored
+        - If vocabulary contains `doNotTranslate` terms, translation decisions are auto-generated
+        - A technique block is generated via LLM (async, non-blocking)
+
+        **Security:**
+        - `playbookKey` is always server-generated (client value ignored)
+        - `isSystemDefault` is always `false` for user-created playbooks
+        - `team.primaryOwnerId` is forced to the authenticated user
+        - Rate limited: 60 writes/min/user
+      operationId: createPlaybook
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlaybookRequest'
+            example:
+              name: "Marketing Voice"
+              headline: "Bold and energetic marketing content"
+              manifesto: "We speak with confidence and clarity."
+              bgTint: "#B87333"
+              language: "German"
+              content:
+                type: "marketing"
+                surface: "website"
+                audience: "young professionals"
+              translationIntent:
+                mode: "balanced"
+                preserveStructure: false
+              tone:
+                voiceStatement: "We sound confident and modern."
+                pillars:
+                  - name: "Confident"
+                    description: "We project authority and expertise"
+                    intensity: "strong"
+                    tier: "core"
+                    examplePhrases: ["We deliver results", "Our expertise speaks for itself"]
+              rules:
+                - category: "Active Language"
+                  guideline: "Use active voice in all headings"
+                  priority: "must"
+              vocabulary:
+                doNotTranslate: ["STASSY", "VOLTEX"]
+                forbiddenTerms:
+                  - term: "cheap"
+                    reason: "Use 'affordable' instead"
+                preferredTerminology:
+                  - source: "customer"
+                    preferred: "Kunde"
+                    context: "B2B context"
+                    language: "German"
+                pronounPolicies:
+                  - language: "German"
+                    formality: "formal"
+                    genderApproach: "neutral"
+                recommendedPhrases: []
+                alwaysPreserve: ["https://"]
+                placeholderPatterns: ["{name}", "{{var}}"]
+      responses:
+        '201':
+          description: Playbook successfully created
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Playbook'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /workspaces/{workspaceId}/playbooks/{playbookId}:
+    get:
+      tags:
+        - Playbooks
+      summary: Get single playbook
+      description: |
+        Returns a single playbook by its key.
+        Requires read access: user must be a team member, the creator, or the playbook must be a system default.
+      operationId: getPlaybook
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PlaybookId'
+      responses:
+        '200':
+          description: Playbook successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Playbook'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Playbooks
+      summary: Update playbook
+      description: |
+        Updates an existing playbook. All fields are optional (partial update).
+        Creates a new version snapshot and compiled translation prompt atomically.
+
+        **Restrictions:**
+        - Cannot modify system default playbooks (403)
+        - Cannot modify locked playbooks (403)
+        - Requires edit role: primary_owner, co_owner, or user
+        - `playbookKey` and `isSystemDefault` cannot be changed
+        - Team changes must go through dedicated team endpoints
+        - `requiredApprovals` cannot exceed the current reviewer count
+        - Version is auto-incremented (minor bump) unless client provides `governance.version`
+
+        **Side effects:**
+        - Version snapshot created with change note
+        - Compiled translation prompt regenerated
+        - doNotTranslate decision sync triggered
+        - Technique block regenerated if content axes or references changed
+      operationId: updatePlaybook
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PlaybookId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePlaybookRequest'
+            example:
+              name: "Marketing Voice v2"
+              headline: "Updated headline"
+              tone:
+                voiceStatement: "We sound bold and inspiring."
+                pillars:
+                  - name: "Bold"
+                    description: "We are not afraid to stand out"
+                    intensity: "strong"
+                    tier: "core"
+              changeSummary: "Updated voice statement and tone pillars"
+      responses:
+        '200':
+          description: Playbook successfully updated
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Playbook'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      tags:
+        - Playbooks
+      summary: Delete playbook
+      description: |
+        Permanently deletes a playbook and all associated data (versions, translation prompts).
+        CASCADE delete removes all related records automatically.
+
+        **Restrictions:**
+        - Cannot delete system default playbooks (403)
+        - Only the primary owner can delete (403)
+        - Rate limited: 60 writes/min/user
+      operationId: deletePlaybook
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PlaybookId'
+      responses:
+        '204':
+          description: Playbook successfully deleted (no content)
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+
+  /workspaces/{workspaceId}/playbooks/{playbookId}/copy:
+    post:
+      tags:
+        - Playbooks
+      summary: Deep-copy playbook
+      description: |
+        Creates a deep copy of an existing playbook with a new server-generated key,
+        fresh version (1.0.0), and the authenticated user as primary owner.
+
+        **Requirements:**
+        - Read access to the source playbook is required
+        - The copy name is set to `"{original name} (Copy)"`
+        - The copy status is set to `Draft`
+        - A new version snapshot and compiled prompt are created atomically
+        - Technique block is generated for the copy
+
+        **No request body is needed.**
+      operationId: copyPlaybook
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PlaybookId'
+      responses:
+        '201':
+          description: Playbook copy successfully created
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Playbook'
+              example:
+                data:
+                  playbookKey: "playbook-new-uuid-here"
+                  name: "Marketing Voice (Copy)"
+                  isSystemDefault: false
+                  governance:
+                    versionId: "playbook-new-uuid-here-1.0.0"
+                    version: "1.0.0"
+                    locked: false
+                    createdByUserId: "user-001"
+                    createdAt: "2025-07-01T12:00:00.000Z"
+                    status: "Draft"
+                    changeNote: "Copied from Marketing Voice"
+                  team:
+                    primaryOwnerId: "user-001"
+                    members:
+                      - memberId: "user-001"
+                        memberName: "Jane Doe"
+                        memberInitials: "JD"
+                        role: "primary_owner"
+                        canReview: false
+                        addedAt: "2025-07-01T12:00:00.000Z"
+                        addedByUserId: "user-001"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+
+  # ============================================================================
+  # VERSION HISTORY
+  # ============================================================================
+
+  /workspaces/{workspaceId}/playbooks/{playbookId}/versions:
+    get:
+      tags:
+        - Playbook Versions
+      summary: List version history
+      description: |
+        Returns all version snapshots for a playbook, sorted by creation date (newest first).
+        Each version includes the full playbook content as JSON, diff data, and change notes.
+
+        Requires read access to the playbook.
+      operationId: listPlaybookVersions
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PlaybookId'
+      responses:
+        '200':
+          description: Version history successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VersionRecord'
+              example:
+                data:
+                  - versionId: "playbook-abc123-1.1.0"
+                    playbookKey: "playbook-abc123"
+                    version: "1.1.0"
+                    label: ""
+                    contentJson: "{...}"
+                    diffJson: "{}"
+                    createdByUserId: "user-001"
+                    createdAt: "2025-07-10T14:30:00.000Z"
+                    changeNote: "Updated tone pillars"
+                  - versionId: "playbook-abc123-1.0.0"
+                    playbookKey: "playbook-abc123"
+                    version: "1.0.0"
+                    label: ""
+                    contentJson: "{...}"
+                    diffJson: "{}"
+                    createdByUserId: "user-001"
+                    createdAt: "2025-06-15T10:00:00.000Z"
+                    changeNote: "Initial version"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================================
+  # TEAM MANAGEMENT
+  # ============================================================================
+
+  /workspaces/{workspaceId}/playbooks/{playbookId}/team:
+    post:
+      tags:
+        - Playbook Team
+      summary: Add team member
+      description: |
+        Adds a new member to the playbook team.
+
+        **Authorization:**
+        - Requires team-management role: primary_owner or co_owner
+        - Only primary_owner can assign `co_owner` or `primary_owner` roles
+
+        **Restrictions:**
+        - Cannot modify system default playbooks (403)
+        - Cannot modify locked playbooks (403)
+        - Duplicate member ID returns 409
+        - Team changes do NOT create a new playbook version
+
+        **Server-set fields:**
+        - `addedAt`: Set to current timestamp
+        - `addedByUserId`: Set to authenticated user ID
+      operationId: addTeamMember
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PlaybookId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddTeamMemberRequest'
+            example:
+              memberId: "user-002"
+              memberName: "John Smith"
+              memberInitials: "JS"
+              role: "user"
+              canReview: true
+      responses:
+        '200':
+          description: Team member successfully added. Returns the updated team object.
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlaybookTeam'
+              example:
+                data:
+                  primaryOwnerId: "user-001"
+                  members:
+                    - memberId: "user-001"
+                      memberName: "Jane Doe"
+                      memberInitials: "JD"
+                      role: "primary_owner"
+                      canReview: false
+                      addedAt: "2025-06-15T10:00:00.000Z"
+                      addedByUserId: "user-001"
+                    - memberId: "user-002"
+                      memberName: "John Smith"
+                      memberInitials: "JS"
+                      role: "user"
+                      canReview: true
+                      addedAt: "2025-07-01T12:00:00.000Z"
+                      addedByUserId: "user-001"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Member already in team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: "MEMBER_ALREADY_EXISTS"
+                  message: "Member already in team"
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+
+  /workspaces/{workspaceId}/playbooks/{playbookId}/team/{memberId}:
+    put:
+      tags:
+        - Playbook Team
+      summary: Update team member
+      description: |
+        Updates the role and/or review capability of an existing team member.
+
+        **Authorization:**
+        - Requires team-management role: primary_owner or co_owner
+        - Only primary_owner can assign `co_owner` or `primary_owner` roles
+        - Cannot change the primary_owner's role via this endpoint (use transfer-ownership instead)
+
+        **Restrictions:**
+        - Cannot modify system default playbooks (403)
+        - Cannot modify locked playbooks (403)
+        - Team changes do NOT create a new playbook version
+      operationId: updateTeamMember
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PlaybookId'
+        - $ref: '#/components/parameters/MemberId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTeamMemberRequest'
+            example:
+              role: "co_owner"
+              canReview: true
+      responses:
+        '200':
+          description: Team member successfully updated. Returns the updated team object.
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlaybookTeam'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+
+    delete:
+      tags:
+        - Playbook Team
+      summary: Remove team member
+      description: |
+        Removes a member from the playbook team.
+
+        **Restrictions:**
+        - Cannot remove the primary owner (403). Transfer ownership first.
+        - Cannot modify system default playbooks (403)
+        - Cannot modify locked playbooks (403)
+        - Requires team-management role: primary_owner or co_owner
+        - Team changes do NOT create a new playbook version
+      operationId: removeTeamMember
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PlaybookId'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '204':
+          description: Team member successfully removed (no content)
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+
+  /workspaces/{workspaceId}/playbooks/{playbookId}/transfer-ownership:
+    put:
+      tags:
+        - Playbook Team
+      summary: Transfer ownership
+      description: |
+        Transfers primary ownership of a playbook to another team member.
+        The current primary owner is demoted to co_owner, and the target member
+        becomes the new primary_owner. This is an atomic operation.
+
+        **Authorization:**
+        - Only the current primary_owner can transfer ownership
+
+        **Restrictions:**
+        - Cannot modify system default playbooks (403)
+        - Cannot modify locked playbooks (403)
+        - New owner must be an existing team member
+        - Cannot transfer to the current primary_owner (400)
+        - Ownership transfer does NOT create a new playbook version
+      operationId: transferOwnership
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/PlaybookId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferOwnershipRequest'
+            example:
+              newOwnerId: "user-002"
+      responses:
+        '200':
+          description: Ownership successfully transferred. Returns the updated team object.
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlaybookTeam'
+              example:
+                data:
+                  primaryOwnerId: "user-002"
+                  members:
+                    - memberId: "user-001"
+                      memberName: "Jane Doe"
+                      memberInitials: "JD"
+                      role: "co_owner"
+                      canReview: false
+                      addedAt: "2025-06-15T10:00:00.000Z"
+                      addedByUserId: "user-001"
+                    - memberId: "user-002"
+                      memberName: "John Smith"
+                      memberInitials: "JS"
+                      role: "primary_owner"
+                      canReview: true
+                      addedAt: "2025-07-01T12:00:00.000Z"
+                      addedByUserId: "user-001"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimitExceeded'
+
+  # ============================================================================
+  # AUTO-GENERATION
+  # ============================================================================
+
+  /workspaces/{workspaceId}/playbooks/auto-generate:
+    post:
+      tags:
+        - Auto-Generation
+      summary: Generate playbook from document
+      description: |
+        Uploads a document and uses LLM analysis to extract brand identity, voice DNA,
+        vocabulary, and other playbook fields. The response contains structured suggestions
+        that can be used to populate the playbook creation form.
+
+        **Rate limit:** 10 requests per minute per user (stricter than standard writes).
+
+        **Processing pipeline:**
+        1. Document text is extracted from the uploaded file
+        2. Text is truncated to 15,000 characters if needed (warning included in response)
+        3. LLM analyzes the text and generates structured playbook fields
+        4. Response is validated for required sections (identity, voice, vocabulary)
+
+        **Accepted file types:** PDF, DOCX, PPTX, XLSX, XLS, TXT, CSV
+        **Maximum file size:** 25 MB
+      operationId: autoGeneratePlaybook
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: |
+                    The document to analyze. Accepted formats: PDF, DOCX, PPTX, XLSX, XLS, TXT, CSV.
+                    Maximum size: 25 MB.
+            encoding:
+              file:
+                contentType: application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.openxmlformats-officedocument.presentationml.presentation, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/plain, text/csv
+      responses:
+        '200':
+          description: Playbook fields successfully generated from document
+          headers:
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/X-RateLimit-Limit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/X-RateLimit-Remaining'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AutoGenResult'
+              example:
+                data:
+                  identity:
+                    name: "VOLTEX Sports Voice"
+                    headline: "Energetic sports content"
+                    manifesto: "We inspire athletes to push their limits."
+                    contentType: "marketing"
+                    audience: "sports enthusiasts"
+                    surface: "website"
+                    detectedLanguage: "English"
+                    recommendedApproach: "balanced"
+                    approachReason: "Marketing content benefits from natural-sounding translations"
+                  voice:
+                    voiceStatement: "We sound energetic and motivating."
+                    voiceCharacteristics:
+                      - statement: "We sound like a coach cheering from the sideline"
+                    pillars:
+                      - name: "Energetic"
+                        description: "High-energy language that motivates action"
+                        intensity: "strong"
+                        tier: "core"
+                  vocabulary:
+                    doNotTranslate: ["VOLTEX", "PowerDrive"]
+                    forbiddenTerms:
+                      - term: "weak"
+                        reason: "Contradicts brand energy"
+                    recommendedPhrases:
+                      - category: "Action Verbs"
+                        terms: ["conquer", "achieve", "unleash"]
+                  confidence: 0.85
+                  documentChars: 12500
+                  warnings: []
+        '400':
+          description: Invalid request (missing file, unsupported file type)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: "VALIDATION_ERROR"
+                  message: "File type \".zip\" is not supported. Allowed: .pdf, .docx, .pptx, .xlsx, .xls, .txt, .csv"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Document could not be processed (empty, unparseable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: "VALIDATION_ERROR"
+                  message: "The uploaded document appears to be empty or could not be parsed."
+        '429':
+          description: Auto-generate rate limit exceeded (10/min/user)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: "RATE_LIMIT_EXCEEDED"
+                  message: "Too many auto-generate requests. Please wait before trying again."
+        '502':
+          description: LLM provider error (empty response, parse failure, provider error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: "INTERNAL_ERROR"
+                  message: "LLM provider returned an error. Please try again."
+        '503':
+          description: LLM service not configured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: "INTERNAL_ERROR"
+                  message: "LLM service is not configured. Cannot auto-generate playbook."
+        '504':
+          description: Document analysis timed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: "INTERNAL_ERROR"
+                  message: "Document analysis timed out. Please try with a smaller document."
+
+  # ============================================================================
+  # CONTENT TYPES
+  # ============================================================================
+
+  /workspaces/{workspaceId}/content-types:
+    get:
+      tags:
+        - Content Types
+      summary: List custom content types
+      description: |
+        Returns all custom content types for the workspace, sorted alphabetically by label
+        (case-insensitive). Standard content types (marketing, support, etc.) are defined in
+        the frontend and are NOT included in this list.
+      operationId: listContentTypes
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: Content types successfully retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CustomContentType'
+              example:
+                data:
+                  - id: "cct-a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                    workspaceId: "ws-001"
+                    label: "Internal Comms"
+                    description: "Internal company communications"
+                    createdByUserId: "user-001"
+                    createdAt: "2025-06-20T10:00:00.000Z"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Content Types
+      summary: Create custom content type
+      description: |
+        Creates a new custom content type for the workspace.
+
+        **Idempotent:** If a content type with the same label already exists (case-insensitive),
+        the existing one is returned instead of creating a duplicate (200, not 201).
+
+        **Label restrictions:** May only contain letters, numbers, spaces, and common punctuation
+        (`-`, `&`, `/`, `(`, `)`, `.`, `,`, `:`).
+      operationId: createContentType
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContentTypeRequest'
+            example:
+              label: "Internal Comms"
+              description: "Internal company communications"
+      responses:
+        '200':
+          description: Content type already exists (returned idempotently)
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CustomContentType'
+        '201':
+          description: Content type successfully created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CustomContentType'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /workspaces/{workspaceId}/content-types/{typeId}:
+    delete:
+      tags:
+        - Content Types
+      summary: Delete custom content type
+      description: |
+        Deletes a custom content type from the workspace.
+        Returns a confirmation object with `{ deleted: true }`.
+      operationId: deleteContentType
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: typeId
+          in: path
+          required: true
+          description: Unique content type ID (format `cct-{uuid}`)
+          schema:
+            type: string
+          example: "cct-a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+      responses:
+        '200':
+          description: Content type successfully deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                      - deleted
+                    properties:
+                      deleted:
+                        type: boolean
+                        example: true
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ==============================================================================
+# COMPONENTS
+# ==============================================================================
+components:
+  # ============================================================================
+  # SECURITY SCHEMES
+  # ============================================================================
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT access token issued by the STASSY Auth Service
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+      description: CSRF token for mutation requests (provided via httpOnly cookie)
+
+  # ============================================================================
+  # PARAMETERS
+  # ============================================================================
+  parameters:
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      description: Unique workspace identifier
+      schema:
+        type: string
+      example: "ws-001"
+
+    PlaybookId:
+      name: playbookId
+      in: path
+      required: true
+      description: Unique playbook key (format `playbook-{uuid}`, max 255 characters)
+      schema:
+        type: string
+        maxLength: 255
+      example: "playbook-a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+
+    MemberId:
+      name: memberId
+      in: path
+      required: true
+      description: |
+        Unique member identifier. Must contain only alphanumeric characters,
+        hyphens, and underscores (max 255 characters).
+      schema:
+        type: string
+        maxLength: 255
+        pattern: '^[a-zA-Z0-9_-]+$'
+      example: "user-002"
+
+  # ============================================================================
+  # HEADERS
+  # ============================================================================
+  headers:
+    X-RateLimit-Limit:
+      description: Maximum number of requests allowed in the current window
+      schema:
+        type: integer
+      example: 60
+
+    X-RateLimit-Remaining:
+      description: Number of requests remaining in the current window
+      schema:
+        type: integer
+      example: 57
+
+  # ============================================================================
+  # RESPONSE TEMPLATES
+  # ============================================================================
+  responses:
+    Unauthorized:
+      description: Authentication required or token invalid/expired
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "UNAUTHORIZED"
+              message: "Authentication required"
+
+    Forbidden:
+      description: Insufficient permissions for this operation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "FORBIDDEN"
+              message: "You do not have permission for this action"
+
+    NotFound:
+      description: The requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "NOT_FOUND"
+              message: "Playbook not found"
+
+    ValidationError:
+      description: Request validation failed (invalid data, missing required fields)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "VALIDATION_ERROR"
+              message: "Validation failed: name: Required"
+
+    RateLimitExceeded:
+      description: Too many requests (60 writes/min/user for playbooks, 10/min for auto-generate)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "RATE_LIMIT_EXCEEDED"
+              message: "Too many playbook requests. Please wait before trying again."
+
+    InternalError:
+      description: An unexpected server error occurred
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: "INTERNAL_ERROR"
+              message: "An unexpected error occurred"
+
+  # ============================================================================
+  # SCHEMAS
+  # ============================================================================
+  schemas:
+    # --------------------------------------------------------------------------
+    # Error
+    # --------------------------------------------------------------------------
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              description: Machine-readable error code (SCREAMING_SNAKE_CASE)
+              example: "VALIDATION_ERROR"
+            message:
+              type: string
+              description: Human-readable error description
+              example: "The request contains invalid data"
+            details:
+              type: object
+              description: Additional error context (field names, limits, etc.)
+              additionalProperties: true
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+              description: Unique request identifier for log correlation
+              example: "req_abc123"
+            timestamp:
+              type: string
+              format: date-time
+              description: When the error occurred
+              example: "2025-06-15T10:30:00.000Z"
+
+    # --------------------------------------------------------------------------
+    # Playbook (Full Object)
+    # --------------------------------------------------------------------------
+    Playbook:
+      type: object
+      required:
+        - playbookKey
+        - name
+        - headline
+        - manifesto
+        - content
+        - translationIntent
+        - tone
+        - rules
+        - messaging
+        - examples
+        - vocabulary
+        - references
+        - governance
+      properties:
+        playbookKey:
+          type: string
+          description: Server-assigned unique identifier (format `playbook-{uuid}`)
+          example: "playbook-a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        name:
+          type: string
+          maxLength: 255
+          description: Short playbook name shown in list and header
+          example: "Marketing Voice"
+        headline:
+          type: string
+          maxLength: 500
+          description: One-line tagline/subtitle
+          example: "Bold and energetic marketing content"
+        manifesto:
+          type: string
+          maxLength: 5000
+          description: Free-text brand manifesto driving LLM generation
+          example: "We speak with confidence and clarity."
+        bgTint:
+          type: string
+          maxLength: 50
+          description: CSS color value for playbook card styling (hex, rgb, hsl, or named color)
+          pattern: '^(#[0-9A-Fa-f]{3,8}|rgba?\(.*\)|hsla?\(.*\)|[a-zA-Z]{1,30}|)$'
+          example: "#B87333"
+        language:
+          type: string
+          maxLength: 50
+          description: Primary output language for LLM-generated content
+          example: "German"
+        isSystemDefault:
+          type: boolean
+          description: System defaults are hidden from the Playbooks page but available for decisions and voice selection
+          default: false
+          example: false
+        content:
+          $ref: '#/components/schemas/PlaybookContent'
+        translationIntent:
+          $ref: '#/components/schemas/TranslationIntent'
+        tone:
+          $ref: '#/components/schemas/ToneConfiguration'
+        rules:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/CommunicationRule'
+        messaging:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MessagingCategory'
+        examples:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/TranslationExample'
+        vocabulary:
+          $ref: '#/components/schemas/VocabularyConfiguration'
+        references:
+          $ref: '#/components/schemas/ReferenceConfiguration'
+        reviewConfig:
+          $ref: '#/components/schemas/ReviewConfiguration'
+        governance:
+          $ref: '#/components/schemas/GovernanceConfiguration'
+        team:
+          $ref: '#/components/schemas/PlaybookTeam'
+
+    # --------------------------------------------------------------------------
+    # PlaybookContent
+    # --------------------------------------------------------------------------
+    PlaybookContent:
+      type: object
+      required:
+        - type
+        - surface
+        - audience
+      properties:
+        type:
+          type: string
+          maxLength: 255
+          description: Content type (standard values or custom string)
+          example: "marketing"
+        surface:
+          type: string
+          maxLength: 5000
+          description: Content surface/channel
+          example: "website"
+        audience:
+          type: string
+          maxLength: 5000
+          description: Target audience description
+          example: "young professionals"
+        extraNotes:
+          type: string
+          maxLength: 5000
+          description: Free-text notes for additional content context
+
+    # --------------------------------------------------------------------------
+    # TranslationIntent
+    # --------------------------------------------------------------------------
+    TranslationIntent:
+      type: object
+      required:
+        - mode
+        - preserveStructure
+      properties:
+        mode:
+          type: string
+          enum:
+            - native
+            - strict
+            - balanced
+            - faithful
+            - transcreation
+          default: balanced
+          description: Translation fidelity mode (strict = literal, transcreation = creative)
+          example: "balanced"
+        preserveStructure:
+          type: boolean
+          default: false
+          description: Whether to preserve source text structure (headings, lists, paragraphs)
+          example: false
+
+    # --------------------------------------------------------------------------
+    # ToneConfiguration
+    # --------------------------------------------------------------------------
+    ToneConfiguration:
+      type: object
+      properties:
+        voiceStatement:
+          type: string
+          maxLength: 2000
+          description: Free-text voice narrative (the soul of the playbook)
+          example: "We sound confident, modern, and approachable."
+        voiceCharacteristics:
+          type: array
+          maxItems: 20
+          description: '"We sound like..." statements defining the brand voice'
+          items:
+            $ref: '#/components/schemas/VoiceCharacteristic'
+        pillars:
+          type: array
+          maxItems: 20
+          default: []
+          description: Personality traits with intensity levels and example phrases
+          items:
+            $ref: '#/components/schemas/TonePillar'
+        voiceDosAndDonts:
+          type: array
+          maxItems: 20
+          deprecated: true
+          description: Legacy do/don't pairs (use voiceCharacteristics instead)
+          items:
+            type: object
+            required:
+              - do
+              - dont
+            properties:
+              do:
+                type: string
+                maxLength: 500
+                example: "Use active voice"
+              dont:
+                type: string
+                maxLength: 500
+                example: "Avoid passive constructions"
+        contextualNotes:
+          type: string
+          maxLength: 2000
+          deprecated: true
+          description: Legacy field (different channels should be separate playbooks)
+
+    # --------------------------------------------------------------------------
+    # VoiceCharacteristic
+    # --------------------------------------------------------------------------
+    VoiceCharacteristic:
+      type: object
+      required:
+        - statement
+      properties:
+        statement:
+          type: string
+          maxLength: 500
+          description: A "We sound like..." statement
+          example: "We sound like a trusted advisor who gets straight to the point"
+        origin:
+          $ref: '#/components/schemas/ContentOrigin'
+
+    # --------------------------------------------------------------------------
+    # TonePillar
+    # --------------------------------------------------------------------------
+    TonePillar:
+      type: object
+      required:
+        - name
+        - description
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Trait name
+          example: "Confident"
+        description:
+          type: string
+          maxLength: 1000
+          description: One-line description of what this trait means for the brand
+          example: "We project authority and expertise in every statement"
+        intensity:
+          type: string
+          enum:
+            - subtle
+            - moderate
+            - strong
+          description: How strongly this trait should come through
+          example: "strong"
+        tier:
+          type: string
+          enum:
+            - core
+            - style
+          description: "'core' = non-negotiable, 'style' = nice-to-have"
+          example: "core"
+        examplePhrases:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 500
+          description: Example phrases demonstrating this trait
+          example: ["We deliver results", "Our expertise speaks for itself"]
+        origin:
+          $ref: '#/components/schemas/ContentOrigin'
+
+    # --------------------------------------------------------------------------
+    # CommunicationRule
+    # --------------------------------------------------------------------------
+    CommunicationRule:
+      type: object
+      required:
+        - category
+        - guideline
+      properties:
+        category:
+          type: string
+          maxLength: 100
+          description: Rule category
+          example: "Active Language"
+        guideline:
+          type: string
+          maxLength: 1000
+          description: The actual guideline text
+          example: "Use active voice in all headings and CTAs"
+        priority:
+          type: string
+          enum:
+            - must
+            - should
+            - nice-to-have
+          default: should
+          description: "'must' = mandatory, 'should' = recommended, 'nice-to-have' = optional"
+          example: "must"
+        origin:
+          $ref: '#/components/schemas/ContentOrigin'
+
+    # --------------------------------------------------------------------------
+    # MessagingCategory
+    # --------------------------------------------------------------------------
+    MessagingCategory:
+      type: object
+      required:
+        - type
+        - examples
+      properties:
+        type:
+          type: string
+          maxLength: 100
+          description: Category name
+          example: "Hero Lines"
+        examples:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MessagingPair'
+
+    MessagingPair:
+      type: object
+      required:
+        - source
+      properties:
+        source:
+          type: string
+          maxLength: 2000
+          description: Source language phrase
+          example: "Just Do It"
+        translated:
+          type: string
+          maxLength: 2000
+          description: Pre-approved translation (optional)
+          example: "Mach es einfach"
+
+    # --------------------------------------------------------------------------
+    # TranslationExample
+    # --------------------------------------------------------------------------
+    TranslationExample:
+      type: object
+      required:
+        - category
+        - examples
+      properties:
+        category:
+          type: string
+          maxLength: 100
+          description: Category name
+          example: "Product Descriptions"
+        examples:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/BeforeAfterExample'
+
+    BeforeAfterExample:
+      type: object
+      required:
+        - source
+      properties:
+        source:
+          type: string
+          maxLength: 2000
+          description: Original source text
+          example: "Unleash your potential with PowerDrive"
+        translated:
+          type: string
+          maxLength: 2000
+          description: Approved/ideal translation
+          example: "Entfesseln Sie Ihr Potenzial mit PowerDrive"
+        note:
+          type: string
+          maxLength: 1000
+          description: Explanation of why this translation works
+          example: "Keeps brand term untranslated, uses formal 'Sie'"
+
+    # --------------------------------------------------------------------------
+    # VocabularyConfiguration
+    # --------------------------------------------------------------------------
+    VocabularyConfiguration:
+      type: object
+      properties:
+        doNotTranslate:
+          type: array
+          maxItems: 200
+          default: []
+          items:
+            type: string
+            maxLength: 200
+          description: Terms that must never be translated (brand names, product names)
+          example: ["STASSY", "VOLTEX", "PowerDrive"]
+        forbiddenTerms:
+          type: array
+          maxItems: 100
+          default: []
+          items:
+            $ref: '#/components/schemas/ForbiddenTerm'
+        preferredTerminology:
+          type: array
+          maxItems: 200
+          default: []
+          items:
+            $ref: '#/components/schemas/TerminologyEntry'
+        pronounPolicies:
+          type: array
+          maxItems: 20
+          default: []
+          items:
+            $ref: '#/components/schemas/PronounPolicy'
+        recommendedPhrases:
+          type: array
+          maxItems: 50
+          default: []
+          items:
+            $ref: '#/components/schemas/RecommendedPhraseGroup'
+        alwaysPreserve:
+          type: array
+          maxItems: 100
+          default: []
+          items:
+            type: string
+            maxLength: 200
+          description: Patterns that must always be preserved (URLs, emails, etc.)
+          example: ["https://", "support@"]
+        placeholderPatterns:
+          type: array
+          maxItems: 50
+          default: []
+          items:
+            type: string
+            maxLength: 200
+          description: Regex patterns for placeholders that must not be altered
+          example: ["{name}", "{{var}}"]
+
+    ForbiddenTerm:
+      type: object
+      required:
+        - term
+        - reason
+      properties:
+        term:
+          type: string
+          maxLength: 200
+          description: The forbidden word or phrase
+          example: "cheap"
+        reason:
+          type: string
+          maxLength: 500
+          description: Why this term should be avoided
+          example: "Use 'affordable' instead to maintain brand quality perception"
+        category:
+          type: string
+          maxLength: 100
+          description: Optional grouping category
+          example: "Price Language"
+        origin:
+          $ref: '#/components/schemas/ContentOrigin'
+
+    TerminologyEntry:
+      type: object
+      required:
+        - source
+        - preferred
+      properties:
+        source:
+          type: string
+          maxLength: 200
+          description: Source language term
+          example: "customer"
+        preferred:
+          type: string
+          maxLength: 200
+          description: Preferred/approved translation
+          example: "Kunde"
+        context:
+          type: string
+          maxLength: 500
+          description: Usage context
+          example: "B2B context only"
+        language:
+          type: string
+          maxLength: 50
+          description: Target language for this entry
+          example: "German"
+        origin:
+          $ref: '#/components/schemas/ContentOrigin'
+
+    PronounPolicy:
+      type: object
+      required:
+        - language
+        - formality
+        - genderApproach
+      properties:
+        language:
+          type: string
+          maxLength: 50
+          description: Target language name
+          example: "German"
+        formality:
+          type: string
+          enum:
+            - formal
+            - informal
+          description: Address formality level
+          example: "formal"
+        genderApproach:
+          type: string
+          enum:
+            - neutral
+            - masculine-default
+            - inclusive
+          description: Gender handling strategy
+          example: "neutral"
+        notes:
+          type: string
+          maxLength: 500
+          description: Additional guidance for translators
+          example: "Always use 'Sie' in customer-facing content"
+        origin:
+          $ref: '#/components/schemas/ContentOrigin'
+
+    RecommendedPhraseGroup:
+      type: object
+      required:
+        - category
+        - terms
+      properties:
+        category:
+          type: string
+          maxLength: 100
+          description: Theme/category name
+          example: "Dynamic Verbs"
+        terms:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 200
+          description: Individual words/phrases in this theme
+          example: ["achieve", "drive", "empower", "unleash"]
+        language:
+          type: string
+          maxLength: 50
+          description: Language these terms apply to (defaults to playbook language)
+          example: "English"
+        origin:
+          $ref: '#/components/schemas/ContentOrigin'
+
+    # --------------------------------------------------------------------------
+    # ReferenceConfiguration
+    # --------------------------------------------------------------------------
+    ReferenceConfiguration:
+      type: object
+      properties:
+        sourceLanguage:
+          type: string
+          maxLength: 100
+          default: ""
+          description: Source language name
+          example: "English"
+        targetLanguage:
+          type: string
+          maxLength: 100
+          default: ""
+          description: Target language name
+          example: "German"
+        sourceDocs:
+          type: array
+          maxItems: 50
+          default: []
+          items:
+            type: string
+            maxLength: 255
+          description: Uploaded reference files in source language
+          example: ["brand-guide-en.pdf", "style-guide-en.docx"]
+        targetDocs:
+          type: array
+          maxItems: 50
+          default: []
+          items:
+            type: string
+            maxLength: 255
+          description: Uploaded reference files in target language
+          example: ["brand-guide-de.pdf"]
+        packs:
+          type: array
+          maxItems: 50
+          default: []
+          deprecated: true
+          items:
+            type: string
+            maxLength: 255
+          description: Legacy field kept for backward compatibility
+        injection:
+          $ref: '#/components/schemas/ReferenceInjection'
+
+    ReferenceInjection:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: false
+          description: Whether reference injection is enabled
+          example: false
+        maxSnippets:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 0
+          description: Maximum number of reference snippets to inject per translation
+          example: 5
+        strategy:
+          type: string
+          maxLength: 50
+          default: "topK"
+          description: Injection strategy
+          example: "topK"
+        strength:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          default: 0
+          description: Injection weight (0 = disabled, 1 = maximum influence)
+          example: 0.5
+
+    # --------------------------------------------------------------------------
+    # ReviewConfiguration
+    # --------------------------------------------------------------------------
+    ReviewConfiguration:
+      type: object
+      required:
+        - requiredApprovals
+      properties:
+        requiredApprovals:
+          type: integer
+          minimum: 1
+          maximum: 5
+          default: 1
+          description: Number of unique reviewer approvals required
+          example: 2
+        stages:
+          type: array
+          maxItems: 10
+          description: Legacy flat list of stages (kept for backward compatibility)
+          items:
+            $ref: '#/components/schemas/ReviewStage'
+        columns:
+          type: array
+          maxItems: 10
+          description: Workflow columns (preferred format). Each column holds 1+ parallel stages.
+          items:
+            $ref: '#/components/schemas/WorkflowColumn'
+
+    WorkflowColumn:
+      type: object
+      required:
+        - id
+        - stages
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Unique column identifier (format `col-{uuid}`)
+          example: "col-abc123"
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 5
+          description: Stages in this column (1 = sequential, 2+ = parallel)
+          items:
+            $ref: '#/components/schemas/ReviewStage'
+
+    ReviewStage:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Unique stage identifier (format `stage-{uuid}`)
+          example: "stage-xyz789"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Human-readable stage name
+          example: "Linguistic Review"
+        type:
+          type: string
+          enum:
+            - review
+            - insights
+            - gate
+          default: review
+          description: |
+            Stage type:
+            - `review`: Human reviewer stage
+            - `insights`: LLM-powered automated analysis (Stassy Analysis)
+            - `gate`: Final sign-off gate
+          example: "review"
+        reviewerIds:
+          type: array
+          default: []
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: User IDs of assigned reviewers (must have canReview=true in team)
+          example: ["user-002", "user-003"]
+        requiredApprovals:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 1
+          description: Number of approvals required in this stage
+          example: 1
+        insightsConfig:
+          $ref: '#/components/schemas/InsightsStageConfig'
+
+    InsightsStageConfig:
+      type: object
+      required:
+        - checkTypes
+      properties:
+        checkTypes:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            type: string
+            enum:
+              - terminology
+              - tone-consistency
+              - formatting
+              - completeness
+              - grammar
+              - cultural-fit
+          description: |
+            Which automated checks to run:
+            - `terminology`: Validates against translation decisions and terminology rules
+            - `tone-consistency`: Checks voice, tone, and communication rules from playbook
+            - `formatting`: Legacy check (kept for backward compatibility)
+            - `completeness`: Ensures no source content dropped or truncated
+            - `grammar`: Target language grammar and syntax correctness
+            - `cultural-fit`: Localization appropriateness for the target culture
+          example: ["terminology", "tone-consistency", "completeness"]
+        autoRun:
+          type: boolean
+          default: true
+          description: Run automatically when translation enters this stage
+          example: true
+        minScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 80
+          description: Minimum score (0-100) to pass. Below this, stage blocks advancement.
+          example: 80
+
+    # --------------------------------------------------------------------------
+    # GovernanceConfiguration
+    # --------------------------------------------------------------------------
+    GovernanceConfiguration:
+      type: object
+      required:
+        - versionId
+        - version
+        - locked
+        - createdByUserId
+        - createdAt
+        - changeNote
+      properties:
+        versionId:
+          type: string
+          description: Unique version identifier (format `{playbookKey}-{semver}`)
+          example: "playbook-abc123-1.0.0"
+        version:
+          type: string
+          pattern: '^\d+\.\d+\.\d+$'
+          description: Semantic version string
+          example: "1.0.0"
+        locked:
+          type: boolean
+          description: Whether this playbook is locked from editing
+          example: false
+        createdByUserId:
+          type: string
+          description: User ID of the playbook creator (immutable)
+          example: "user-001"
+        createdAt:
+          type: string
+          format: date-time
+          description: When the playbook was created (immutable)
+          example: "2025-06-15T10:00:00.000Z"
+        lastEditedByUserId:
+          type: string
+          description: User ID of the last editor
+          example: "user-002"
+        lastEditedAt:
+          type: string
+          format: date-time
+          description: When the playbook was last edited
+          example: "2025-07-10T14:30:00.000Z"
+        changeNote:
+          type: string
+          maxLength: 1000
+          description: Human-readable description of the last change
+          example: "Updated tone pillars and voice statement"
+        status:
+          type: string
+          enum:
+            - Active
+            - Draft
+            - Archived
+          description: Lifecycle status
+          example: "Active"
+
+    # --------------------------------------------------------------------------
+    # PlaybookTeam
+    # --------------------------------------------------------------------------
+    PlaybookTeam:
+      type: object
+      required:
+        - primaryOwnerId
+        - members
+      properties:
+        primaryOwnerId:
+          type: string
+          description: User ID of the single primary owner
+          example: "user-001"
+        members:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PlaybookTeamMember'
+
+    PlaybookTeamMember:
+      type: object
+      required:
+        - memberId
+        - memberName
+        - memberInitials
+        - role
+        - canReview
+        - addedAt
+        - addedByUserId
+      properties:
+        memberId:
+          type: string
+          maxLength: 255
+          pattern: '^[a-zA-Z0-9_-]+$'
+          description: Unique user ID (alphanumeric, hyphens, underscores)
+          example: "user-001"
+        memberName:
+          type: string
+          maxLength: 255
+          description: Display name
+          example: "Jane Doe"
+        memberInitials:
+          type: string
+          maxLength: 10
+          description: Two-letter initials for avatar display
+          example: "JD"
+        role:
+          $ref: '#/components/schemas/PlaybookRole'
+        canReview:
+          type: boolean
+          description: Independent reviewer capability (orthogonal to role)
+          example: false
+        addedAt:
+          type: string
+          format: date-time
+          description: When this member was added (server-set)
+          example: "2025-06-15T10:00:00.000Z"
+        addedByUserId:
+          type: string
+          description: User ID of the person who added this member (server-set)
+          example: "user-001"
+
+    PlaybookRole:
+      type: string
+      enum:
+        - primary_owner
+        - co_owner
+        - user
+        - reviewer
+      description: |
+        Team role determining permissions:
+        - `primary_owner`: Full control, can transfer ownership, can delete
+        - `co_owner`: Edit content, manage team
+        - `user`: Access and use playbooks, edit content
+        - `reviewer`: Review and comment only, cannot edit
+      example: "primary_owner"
+
+    # --------------------------------------------------------------------------
+    # ContentOrigin
+    # --------------------------------------------------------------------------
+    ContentOrigin:
+      type: string
+      enum:
+        - llm
+        - user
+      description: |
+        Tracks whether an item was generated by the LLM ('llm') or manually added ('user').
+        Items without an origin are treated as 'user' to protect existing content.
+      example: "user"
+
+    # --------------------------------------------------------------------------
+    # VersionRecord
+    # --------------------------------------------------------------------------
+    VersionRecord:
+      type: object
+      required:
+        - versionId
+        - playbookKey
+        - version
+        - label
+        - contentJson
+        - diffJson
+        - createdByUserId
+        - createdAt
+        - changeNote
+      properties:
+        versionId:
+          type: string
+          description: Unique version identifier (format `{playbookKey}-{semver}`)
+          example: "playbook-abc123-1.1.0"
+        playbookKey:
+          type: string
+          description: Parent playbook key
+          example: "playbook-abc123"
+        version:
+          type: string
+          pattern: '^\d+\.\d+\.\d+$'
+          description: Semantic version string
+          example: "1.1.0"
+        label:
+          type: string
+          description: Optional human-readable label for this version
+          example: ""
+        contentJson:
+          type: string
+          description: Full playbook content serialized as JSON string
+          example: "{...}"
+        diffJson:
+          type: string
+          description: JSON diff from previous version
+          example: "{}"
+        createdByUserId:
+          type: string
+          description: User who created this version
+          example: "user-001"
+        createdAt:
+          type: string
+          format: date-time
+          description: When this version was created
+          example: "2025-07-10T14:30:00.000Z"
+        changeNote:
+          type: string
+          description: Human-readable description of changes in this version
+          example: "Updated tone pillars"
+
+    # --------------------------------------------------------------------------
+    # AutoGenResult
+    # --------------------------------------------------------------------------
+    AutoGenResult:
+      type: object
+      required:
+        - identity
+        - voice
+        - vocabulary
+        - confidence
+        - documentChars
+        - warnings
+      properties:
+        identity:
+          type: object
+          description: Generated brand identity fields
+          properties:
+            name:
+              type: string
+              description: Suggested playbook name
+              example: "VOLTEX Sports Voice"
+            headline:
+              type: string
+              description: Suggested headline/tagline
+              example: "Energetic sports content"
+            manifesto:
+              type: string
+              description: Generated brand manifesto
+              example: "We inspire athletes to push their limits."
+            contentType:
+              type: string
+              description: Detected content type
+              example: "marketing"
+            audience:
+              type: string
+              description: Detected target audience
+              example: "sports enthusiasts"
+            surface:
+              type: string
+              description: Detected content surface/channel
+              example: "website"
+            detectedLanguage:
+              type: string
+              description: Language detected from the uploaded document
+              example: "English"
+            recommendedApproach:
+              type: string
+              enum:
+                - native
+                - faithful
+                - balanced
+                - strict
+                - transcreation
+              description: Recommended translation approach based on content analysis
+              example: "balanced"
+            approachReason:
+              type: string
+              description: LLM reasoning for the recommended approach
+              example: "Marketing content benefits from natural-sounding translations"
+        voice:
+          type: object
+          description: Generated voice DNA
+          properties:
+            voiceStatement:
+              type: string
+              description: Generated voice statement narrative
+              example: "We sound energetic and motivating."
+            voiceCharacteristics:
+              type: array
+              items:
+                $ref: '#/components/schemas/VoiceCharacteristic'
+            pillars:
+              type: array
+              items:
+                $ref: '#/components/schemas/TonePillar'
+        vocabulary:
+          type: object
+          description: Generated vocabulary configuration
+          properties:
+            doNotTranslate:
+              type: array
+              items:
+                type: string
+              description: Terms to keep untranslated
+              example: ["VOLTEX", "PowerDrive"]
+            forbiddenTerms:
+              type: array
+              items:
+                type: object
+                required:
+                  - term
+                  - reason
+                properties:
+                  term:
+                    type: string
+                    example: "weak"
+                  reason:
+                    type: string
+                    example: "Contradicts brand energy"
+            recommendedPhrases:
+              type: array
+              items:
+                type: object
+                required:
+                  - category
+                  - terms
+                properties:
+                  category:
+                    type: string
+                    example: "Action Verbs"
+                  terms:
+                    type: array
+                    items:
+                      type: string
+                    example: ["conquer", "achieve", "unleash"]
+            pronounPolicies:
+              type: array
+              items:
+                type: object
+                required:
+                  - language
+                  - formality
+                  - genderApproach
+                properties:
+                  language:
+                    type: string
+                    example: "German"
+                  formality:
+                    type: string
+                    enum: [formal, informal]
+                    example: "formal"
+                  genderApproach:
+                    type: string
+                    enum: [neutral, masculine-default, inclusive]
+                    example: "neutral"
+        confidence:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: LLM confidence score (0-1) for overall generation quality
+          example: 0.85
+        documentChars:
+          type: integer
+          description: Number of characters extracted from the document (after truncation)
+          example: 12500
+        warnings:
+          type: array
+          items:
+            type: string
+          description: Warnings about the generation process (e.g., truncation)
+          example: ["Document text was truncated due to size limits. Results may not reflect the full document."]
+
+    # --------------------------------------------------------------------------
+    # CustomContentType
+    # --------------------------------------------------------------------------
+    CustomContentType:
+      type: object
+      required:
+        - id
+        - workspaceId
+        - label
+        - description
+        - createdByUserId
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Unique content type ID (format `cct-{uuid}`)
+          example: "cct-a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        workspaceId:
+          type: string
+          description: Parent workspace ID
+          example: "ws-001"
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '^[\w\s\-&\/().,:]+$'
+          description: Display label (letters, numbers, spaces, and common punctuation)
+          example: "Internal Comms"
+        description:
+          type: string
+          maxLength: 500
+          description: Optional description of the content type
+          example: "Internal company communications"
+        createdByUserId:
+          type: string
+          description: User who created this content type
+          example: "user-001"
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+          example: "2025-06-20T10:00:00.000Z"
+
+    # --------------------------------------------------------------------------
+    # Request Schemas
+    # --------------------------------------------------------------------------
+
+    CreatePlaybookRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Playbook name (required)
+          example: "Marketing Voice"
+        headline:
+          type: string
+          maxLength: 500
+          default: ""
+          description: One-line tagline
+          example: "Bold and energetic marketing content"
+        manifesto:
+          type: string
+          maxLength: 5000
+          default: ""
+          description: Brand manifesto
+          example: "We speak with confidence and clarity."
+        bgTint:
+          type: string
+          maxLength: 50
+          description: CSS color value for card styling
+          example: "#B87333"
+        language:
+          type: string
+          maxLength: 50
+          description: Primary output language
+          example: "German"
+        content:
+          $ref: '#/components/schemas/PlaybookContent'
+        translationIntent:
+          $ref: '#/components/schemas/TranslationIntent'
+        tone:
+          $ref: '#/components/schemas/ToneConfiguration'
+        rules:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/CommunicationRule'
+        messaging:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MessagingCategory'
+        examples:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/TranslationExample'
+        vocabulary:
+          $ref: '#/components/schemas/VocabularyConfiguration'
+        references:
+          $ref: '#/components/schemas/ReferenceConfiguration'
+        reviewConfig:
+          $ref: '#/components/schemas/ReviewConfiguration'
+        team:
+          type: object
+          description: |
+            Optional team configuration. If omitted, the creator becomes the sole
+            primary_owner. Note: `primaryOwnerId` is forced to the authenticated
+            user regardless of the provided value. `addedAt` and `addedByUserId`
+            are set server-side on each member.
+          properties:
+            primaryOwnerId:
+              type: string
+              minLength: 1
+              maxLength: 255
+              description: Primary owner user ID (server forces to authenticated user)
+              example: "user-001"
+            members:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                required:
+                  - memberId
+                  - memberName
+                  - role
+                properties:
+                  memberId:
+                    type: string
+                    maxLength: 255
+                    pattern: '^[a-zA-Z0-9_-]+$'
+                    example: "user-001"
+                  memberName:
+                    type: string
+                    maxLength: 255
+                    example: "Jane Doe"
+                  memberInitials:
+                    type: string
+                    maxLength: 10
+                    default: ""
+                    example: "JD"
+                  role:
+                    $ref: '#/components/schemas/PlaybookRole'
+                  canReview:
+                    type: boolean
+                    default: false
+                    example: false
+
+    UpdatePlaybookRequest:
+      type: object
+      description: |
+        All fields are optional (partial update). Only provided fields are updated.
+        Team changes must go through dedicated team endpoints.
+        `playbookKey` and `isSystemDefault` cannot be changed.
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          example: "Marketing Voice v2"
+        headline:
+          type: string
+          maxLength: 500
+          example: "Updated headline"
+        manifesto:
+          type: string
+          maxLength: 5000
+          example: "We speak with clarity and purpose."
+        bgTint:
+          type: string
+          maxLength: 50
+          example: "#C49358"
+        language:
+          type: string
+          maxLength: 50
+          example: "German"
+        content:
+          $ref: '#/components/schemas/PlaybookContent'
+        translationIntent:
+          $ref: '#/components/schemas/TranslationIntent'
+        tone:
+          $ref: '#/components/schemas/ToneConfiguration'
+        rules:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/CommunicationRule'
+        messaging:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MessagingCategory'
+        examples:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/TranslationExample'
+        vocabulary:
+          $ref: '#/components/schemas/VocabularyConfiguration'
+        references:
+          $ref: '#/components/schemas/ReferenceConfiguration'
+        reviewConfig:
+          $ref: '#/components/schemas/ReviewConfiguration'
+        changeSummary:
+          type: string
+          maxLength: 1000
+          description: Human-readable summary of changes (primary change note field)
+          example: "Updated voice statement and tone pillars"
+        governance:
+          type: object
+          description: Governance update fields (only changeNote, status, and version accepted)
+          properties:
+            changeNote:
+              type: string
+              maxLength: 1000
+              description: Alternative change note field
+              example: "Minor tone adjustments"
+            status:
+              type: string
+              enum:
+                - Active
+                - Draft
+                - Archived
+              description: Lifecycle status update
+              example: "Active"
+            version:
+              type: string
+              pattern: '^\d+\.\d+\.\d+$'
+              description: Frontend-computed diff-based version (overrides auto-increment)
+              example: "2.0.0"
+
+    AddTeamMemberRequest:
+      type: object
+      required:
+        - memberId
+        - memberName
+        - role
+      properties:
+        memberId:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '^[a-zA-Z0-9_-]+$'
+          description: Unique user ID (alphanumeric, hyphens, underscores only)
+          example: "user-002"
+        memberName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Display name (required)
+          example: "John Smith"
+        memberInitials:
+          type: string
+          maxLength: 10
+          default: ""
+          description: Two-letter initials for avatar
+          example: "JS"
+        role:
+          $ref: '#/components/schemas/PlaybookRole'
+        canReview:
+          type: boolean
+          default: false
+          description: Whether this member can review translations
+          example: true
+
+    UpdateTeamMemberRequest:
+      type: object
+      required:
+        - role
+      properties:
+        role:
+          $ref: '#/components/schemas/PlaybookRole'
+        canReview:
+          type: boolean
+          description: Update review capability
+
+    TransferOwnershipRequest:
+      type: object
+      required:
+        - newOwnerId
+      properties:
+        newOwnerId:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '^[a-zA-Z0-9_-]+$'
+          description: User ID of the new primary owner (must be an existing team member)
+          example: "user-002"
+
+    CreateContentTypeRequest:
+      type: object
+      required:
+        - label
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '^[\w\s\-&\/().,:]+$'
+          description: Display label (letters, numbers, spaces, common punctuation)
+          example: "Internal Comms"
+        description:
+          type: string
+          maxLength: 500
+          default: ""
+          description: Optional description
+          example: "Internal company communications"

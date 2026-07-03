@@ -1,0 +1,332 @@
+<!-- Slide-out Panel Overlay -->
+@if (isOpen()) {
+  <div class="team-panel-overlay" (click)="close.emit()"></div>
+  <div class="team-panel" [class.open]="isOpen()">
+    <!-- Header -->
+    <div class="panel-header">
+      <div class="panel-header-content">
+        <h2 class="panel-title">Playbook Team</h2>
+        <p class="panel-subtitle">Manage who can edit this playbook</p>
+      </div>
+      <button class="close-btn" (click)="close.emit()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Content -->
+    <div class="panel-content">
+      <!-- Primary Owner Section -->
+      <div class="team-section">
+        <h3 class="section-title">Primary Owner</h3>
+        @if (primaryOwner(); as owner) {
+          <div class="member-card primary">
+            <div class="member-avatar" [style.background]="getAvatarGradient(owner)">
+              {{ owner.memberInitials }}
+            </div>
+            <div class="member-info">
+              <span class="member-name">{{ owner.memberName }}</span>
+              <span class="member-role">{{ getRoleDisplay(owner.role) }}</span>
+            </div>
+            @if (canTransferOwnership()) {
+              <button class="action-btn transfer" (click)="openTransferModal()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
+                </svg>
+                Transfer
+              </button>
+            }
+          </div>
+        } @else {
+          <div class="empty-message">No primary owner set — contact admin</div>
+        }
+      </div>
+
+      <!-- Co-Owners Section -->
+      <div class="team-section">
+        <h3 class="section-title">Co-Owners</h3>
+        @if (coOwners().length > 0) {
+          @for (member of coOwners(); track member.memberId) {
+            <div class="member-card">
+              <div class="member-avatar" [style.background]="getAvatarGradient(member)">
+                {{ member.memberInitials }}
+              </div>
+              <div class="member-info">
+                <span class="member-name">{{ member.memberName }}</span>
+                <span class="member-role">{{ getRoleDisplay(member.role) }}</span>
+              </div>
+              @if (canManageTeam()) {
+                <button class="action-btn remove" (click)="removeMember(member)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                  </svg>
+                </button>
+              }
+            </div>
+          }
+        } @else {
+          <div class="empty-message">No co-owners assigned</div>
+        }
+      </div>
+
+      <!-- Users Section -->
+      <div class="team-section">
+        <h3 class="section-title">Users</h3>
+        @if (users().length > 0) {
+          @for (member of users(); track member.memberId) {
+            <div class="member-card">
+              <div class="member-avatar" [style.background]="getAvatarGradient(member)">
+                {{ member.memberInitials }}
+              </div>
+              <div class="member-info">
+                <span class="member-name">{{ member.memberName }}</span>
+                <span class="member-role">{{ getRoleDisplay(member.role) }}</span>
+              </div>
+              @if (canManageTeam()) {
+                <button class="action-btn remove" (click)="removeMember(member)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                  </svg>
+                </button>
+              }
+            </div>
+          }
+        } @else {
+          <div class="empty-message">No users assigned</div>
+        }
+      </div>
+
+      <!-- Reviewers Section (Read-only) -->
+      <div class="team-section">
+        <h3 class="section-title">
+          Reviewers
+          <span class="section-hint">(managed via member profiles)</span>
+        </h3>
+        @if (reviewers().length > 0) {
+          @for (reviewer of reviewers(); track reviewer.id) {
+            <div class="member-card readonly">
+              <div class="member-avatar" [style.background]="getReviewerAvatarGradient(reviewer)">
+                {{ reviewer.initials }}
+              </div>
+              <div class="member-info">
+                <span class="member-name">{{ reviewer.name }}</span>
+                <span class="member-pairs">
+                  @for (pair of getReviewerPairs(reviewer); track pair.source + pair.target; let last = $last) {
+                    {{ pair.source }} → {{ pair.target }}{{ !last ? ', ' : '' }}
+                  }
+                </span>
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="empty-message">No reviewers for this playbook</div>
+        }
+      </div>
+
+      <!-- Review Policy Section (only when reviewers exist) -->
+      @if (hasReviewers() && canManageTeam()) {
+        <div class="team-section">
+          <h3 class="section-title">
+            Translation Review Policy
+          </h3>
+          <div class="review-policy-card">
+            <div class="policy-description">
+              How many reviewer approvals are required before a translation is approved?
+            </div>
+            <div class="policy-control">
+              <label class="policy-label">Required approvals</label>
+              <div class="approval-stepper">
+                <button
+                  class="stepper-btn"
+                  [disabled]="requiredApprovals() <= 1"
+                  (click)="updateRequiredApprovals(requiredApprovals() - 1)"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M5 12h14"/>
+                  </svg>
+                </button>
+                <span class="stepper-value">{{ requiredApprovals() }}</span>
+                <button
+                  class="stepper-btn"
+                  [disabled]="requiredApprovals() >= 5 || requiredApprovals() >= reviewers().length"
+                  (click)="updateRequiredApprovals(requiredApprovals() + 1)"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="policy-hint">
+              @if (requiredApprovals() === 1) {
+                A single reviewer approval will mark translations as approved.
+              } @else {
+                {{ requiredApprovals() }} different reviewers must approve each translation before it is finalized.
+              }
+              @if (requiredApprovals() > reviewers().length) {
+                <span class="policy-warning">
+                  Warning: You need at least {{ requiredApprovals() }} reviewers assigned to this playbook.
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Add Team Member Button -->
+    @if (canManageTeam()) {
+      <div class="panel-footer">
+        <button class="add-member-btn" (click)="openAddMemberModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+            <circle cx="8.5" cy="7" r="4"/>
+            <path d="M20 8v6m3-3h-6"/>
+          </svg>
+          Add Team Member
+        </button>
+      </div>
+    }
+  </div>
+}
+
+<!-- Add Member Modal -->
+<ng-template #addMemberModalTpl>
+  <div class="add-member-modal">
+    <p class="modal-desc">Add a workspace member to this playbook's editing team.</p>
+
+    <!-- Member Search -->
+    <div class="member-search">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <path d="M21 21l-4.35-4.35"/>
+      </svg>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search workspace members..."
+        [value]="memberSearchQuery()"
+        (input)="onSearchInput($event)"
+      />
+    </div>
+
+    <!-- Member List -->
+    <div class="member-list">
+      @for (member of filteredAvailableMembers(); track member.id) {
+        <div
+          class="member-option"
+          [class.selected]="selectedMemberId() === member.id"
+          (click)="selectedMemberId.set(member.id)"
+        >
+          <div class="member-avatar sm" [style.background]="getWorkspaceMemberAvatarGradient(member)">
+            {{ member.initials }}
+          </div>
+          <div class="member-option-info">
+            <span class="member-name">{{ member.name }}</span>
+            <span class="member-email">{{ member.email }}</span>
+          </div>
+          @if (selectedMemberId() === member.id) {
+            <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          }
+        </div>
+      } @empty {
+        <div class="member-list-empty">
+          @if (memberSearchQuery()) {
+            No members match "{{ memberSearchQuery() }}"
+          } @else {
+            No available members to add
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Role Selection -->
+    @if (selectedMemberId()) {
+      <div class="role-selection">
+        <label class="role-label">Role:</label>
+        <div class="role-options">
+          <button
+            class="role-option"
+            [class.selected]="selectedRole() === 'co_owner'"
+            (click)="selectedRole.set('co_owner')"
+          >
+            <span class="role-name">Co-Owner</span>
+            <span class="role-desc">{{ getRoleDescription('co_owner') }}</span>
+          </button>
+          <button
+            class="role-option"
+            [class.selected]="selectedRole() === 'user'"
+            (click)="selectedRole.set('user')"
+          >
+            <span class="role-name">User</span>
+            <span class="role-desc">{{ getRoleDescription('user') }}</span>
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Actions -->
+    <div class="modal-actions">
+      <button class="btn-secondary" (click)="closeAddMemberModal()">Cancel</button>
+      <button
+        class="btn-primary"
+        [disabled]="!selectedMemberId() || !selectedRole()"
+        (click)="addMember()"
+      >
+        Add to Team
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- Transfer Ownership Modal -->
+<ng-template #transferModalTpl>
+  <div class="transfer-modal">
+    <p class="modal-desc">
+      Transfer primary ownership of this playbook to another team member.
+      You will become a co-owner.
+    </p>
+
+    <div class="member-list">
+      @for (member of transferableMembers(); track member.memberId) {
+        <div
+          class="member-option"
+          [class.selected]="transferTargetId() === member.memberId"
+          (click)="transferTargetId.set(member.memberId)"
+        >
+          <div class="member-avatar sm" [style.background]="getAvatarGradient(member)">
+            {{ member.memberInitials }}
+          </div>
+          <div class="member-option-info">
+            <span class="member-name">{{ member.memberName }}</span>
+            <span class="member-role">Current: {{ getRoleDisplay(member.role) }}</span>
+          </div>
+          @if (transferTargetId() === member.memberId) {
+            <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          }
+        </div>
+      } @empty {
+        <div class="member-list-empty">
+          No team members available for transfer.
+          Add co-owners or users first.
+        </div>
+      }
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" (click)="closeTransferModal()">Cancel</button>
+      <button
+        class="btn-primary"
+        [disabled]="!transferTargetId()"
+        (click)="transferOwnership()"
+      >
+        Transfer Ownership
+      </button>
+    </div>
+  </div>
+</ng-template>

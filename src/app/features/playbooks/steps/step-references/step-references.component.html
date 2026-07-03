@@ -1,0 +1,444 @@
+<section class="step-section references-step">
+    <div class="subsection references-design-section references-design-section--examples">
+        <div class="references-design-hero">
+            <div class="references-design-intro">
+                <span class="references-section-number">01</span>
+                <h3>Translation Examples</h3>
+                <p>Show what great translations look like and explain why they work.</p>
+            </div>
+
+            <aside class="references-design-why" aria-label="Why this matters">
+                <span class="references-why-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m12 3 2.1 5.9 5.9 2.1-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1L12 3Z"/>
+                    </svg>
+                </span>
+                <div>
+                    <strong>Why this matters</strong>
+                    <p>Before-and-after examples make tone, structure, and wording decisions easier to repeat.</p>
+                </div>
+            </aside>
+        </div>
+
+        <div class="references-design-divider" aria-hidden="true"></div>
+
+        <div class="references-design-editor-head">
+            <div>
+                <h4>Example themes</h4>
+                <p>Create themes, then add source text, target text, and the reasoning behind each choice.</p>
+            </div>
+            <span>{{ state.form().examples.length }} themes</span>
+        </div>
+
+        <div class="references-example-list">
+            @for (exCat of state.form().examples; track exCat.category; let i = $index) {
+                <article class="example-card references-example-card" [class.enriching]="enricher.enrichingExampleCategories().has(exCat.category)">
+                    @if (enricher.enrichingExampleCategories().has(exCat.category)) {
+                        <span class="enrichment-badge">Enriching&#x2026;</span>
+                    }
+                    <div class="example-card-header">
+                        <span class="references-card-number">{{ (i + 1).toString().padStart(2, '0') }}</span>
+                        <input type="text" [ngModel]="exCat.category" (ngModelChange)="updateExampleCategory(i, $event)" placeholder="Theme (e.g., Headlines)" class="example-card-theme-input">
+                        <button type="button" class="example-card-remove" (click)="removeExampleCategory(i)" aria-label="Remove theme">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="example-card-entries">
+                        @for (ex of exCat.examples; track $index; let j = $index) {
+                            <div class="example-entry references-example-entry">
+                                <div class="example-entry-fields">
+                                    <div class="references-example-pair">
+                                        <label class="example-field-group">
+                                            <span class="example-field-label">Original</span>
+                                            <input type="text" [ngModel]="ex.source" (ngModelChange)="updateExampleField(i, j, 'source', $event)" placeholder="Original text" class="example-field-input">
+                                        </label>
+
+                                        <div class="example-arrow-divider" aria-hidden="true">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14m-4-4 4 4-4 4"/></svg>
+                                        </div>
+
+                                        <label class="example-field-group">
+                                            <span class="example-field-label good">Good Translation</span>
+                                            <input type="text" [ngModel]="ex.translated" (ngModelChange)="updateExampleField(i, j, 'translated', $event)" placeholder="Good translation" class="example-field-input target">
+                                        </label>
+                                    </div>
+
+                                    <div class="example-reasoning">
+                                        <div class="example-reasoning-header">
+                                            <svg class="example-reasoning-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                                            <span class="example-reasoning-label">Why this works</span>
+                                        </div>
+                                        <textarea [ngModel]="ex.note" (ngModelChange)="updateExampleField(i, j, 'note', $event)" placeholder="Explain why this translation fits the playbook voice." class="example-reasoning-textarea" rows="2"></textarea>
+                                    </div>
+                                </div>
+
+                                <button type="button" class="example-entry-remove" (click)="removeBeforeAfter(i, j)" aria-label="Remove example">
+                                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="example-card-footer">
+                        <button type="button" class="btn-add-inline references-add-inline" (click)="addBeforeAfter(i)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                                <path d="M12 5v14"/>
+                                <path d="M5 12h14"/>
+                            </svg>
+                            Add example
+                        </button>
+                    </div>
+                </article>
+            }
+
+            <label class="references-add-card">
+                <span class="references-add-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M12 5v14"/>
+                        <path d="M5 12h14"/>
+                    </svg>
+                </span>
+                <span class="references-add-copy">
+                    <strong>Add an example theme</strong>
+                    <small>e.g., Headlines, Error Messages, Notifications</small>
+                </span>
+                <input type="text" placeholder="Type theme and press Enter..." (keydown.enter)="addCustomExampleTheme($event)" aria-label="Add example theme">
+            </label>
+        </div>
+
+        <div class="references-design-guidance">
+            <span class="references-tip-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 17 0Z"/>
+                </svg>
+            </span>
+            <div>
+                <strong>Guidance</strong>
+                <p>Use examples from real content whenever possible. Keep the note short and focused on what translators should repeat.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="subsection references-design-section references-design-section--documents">
+        <div class="references-design-hero">
+            <div class="references-design-intro">
+                <span class="references-section-number">02</span>
+                <h3>Reference Documents</h3>
+                <p>Upload style guides, glossaries, or previous translations for the source and target language.</p>
+            </div>
+
+            <aside class="references-design-why" aria-label="Why this matters">
+                <span class="references-why-icon" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <path d="M14 2v6h6"/>
+                        <path d="M8 13h8"/>
+                        <path d="M8 17h5"/>
+                    </svg>
+                </span>
+                <div>
+                    <strong>Why this matters</strong>
+                    <p>Reference files help the system and reviewers reuse proven vocabulary and translation patterns.</p>
+                </div>
+            </aside>
+        </div>
+
+        <div class="references-design-divider" aria-hidden="true"></div>
+
+        <div class="references-design-editor-head">
+            <div>
+                <h4>Language documents</h4>
+                <p>Choose the language pair, then attach the documents that should guide translation decisions.</p>
+            </div>
+            <span>{{ state.form().references.sourceDocs.length + state.form().references.targetDocs.length }} files</span>
+        </div>
+
+        <div class="ref-language-pair references-language-pair">
+            <div class="ref-language-col">
+                <label class="ref-language-label">Source Language</label>
+                <span class="ref-select-shell">
+                    <button type="button"
+                            class="ref-language-trigger"
+                            [class.ref-language-trigger--active]="openLanguageDropdown() === 'sourceLanguage'"
+                            [attr.aria-expanded]="openLanguageDropdown() === 'sourceLanguage'"
+                            aria-haspopup="listbox"
+                            (click)="toggleLanguageDropdown('sourceLanguage')"
+                            (keydown.escape)="closeLanguageDropdown()">
+                        <svg class="ref-select-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m5 8 6 6"/>
+                            <path d="m4 14 6-6 2-3"/>
+                            <path d="M2 5h12"/>
+                            <path d="M7 2h1"/>
+                            <path d="m22 22-5-10-5 10"/>
+                            <path d="M14 18h6"/>
+                        </svg>
+                        <span>{{ languageDisplay(state.form().references.sourceLanguage) }}</span>
+                        <svg class="ref-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                    @if (openLanguageDropdown() === 'sourceLanguage') {
+                        <div class="ref-language-menu" role="listbox" aria-label="Source language options">
+                            <button type="button"
+                                    class="ref-language-option"
+                                    [class.active]="!state.form().references.sourceLanguage"
+                                    (click)="updateReferenceField('sourceLanguage', '')">
+                                <span>Select language...</span>
+                                @if (!state.form().references.sourceLanguage) {
+                                    <svg class="ref-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M20 6 9 17l-5-5"/>
+                                    </svg>
+                                }
+                            </button>
+                            @for (lang of state.referenceLanguageOptions(); track lang.code) {
+                                <button type="button"
+                                        class="ref-language-option"
+                                        [class.active]="state.form().references.sourceLanguage === lang.name"
+                                        (click)="updateReferenceField('sourceLanguage', lang.name)">
+                                    <span>{{ lang.name }}</span>
+                                    @if (state.form().references.sourceLanguage === lang.name) {
+                                        <svg class="ref-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    }
+                                </button>
+                            }
+                        </div>
+                    }
+                </span>
+            </div>
+            <div class="ref-language-arrow" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14m-4-4 4 4-4 4"/></svg>
+            </div>
+            <div class="ref-language-col">
+                <label class="ref-language-label">Target Language</label>
+                <span class="ref-select-shell">
+                    <button type="button"
+                            class="ref-language-trigger"
+                            [class.ref-language-trigger--active]="openLanguageDropdown() === 'targetLanguage'"
+                            [attr.aria-expanded]="openLanguageDropdown() === 'targetLanguage'"
+                            aria-haspopup="listbox"
+                            (click)="toggleLanguageDropdown('targetLanguage')"
+                            (keydown.escape)="closeLanguageDropdown()">
+                        <svg class="ref-select-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m5 8 6 6"/>
+                            <path d="m4 14 6-6 2-3"/>
+                            <path d="M2 5h12"/>
+                            <path d="M7 2h1"/>
+                            <path d="m22 22-5-10-5 10"/>
+                            <path d="M14 18h6"/>
+                        </svg>
+                        <span>{{ languageDisplay(state.form().references.targetLanguage) }}</span>
+                        <svg class="ref-select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                    @if (openLanguageDropdown() === 'targetLanguage') {
+                        <div class="ref-language-menu" role="listbox" aria-label="Target language options">
+                            <button type="button"
+                                    class="ref-language-option"
+                                    [class.active]="!state.form().references.targetLanguage"
+                                    (click)="updateReferenceField('targetLanguage', '')">
+                                <span>Select language...</span>
+                                @if (!state.form().references.targetLanguage) {
+                                    <svg class="ref-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M20 6 9 17l-5-5"/>
+                                    </svg>
+                                }
+                            </button>
+                            @for (lang of state.referenceLanguageOptions(); track lang.code) {
+                                <button type="button"
+                                        class="ref-language-option"
+                                        [class.active]="state.form().references.targetLanguage === lang.name"
+                                        (click)="updateReferenceField('targetLanguage', lang.name)">
+                                    <span>{{ lang.name }}</span>
+                                    @if (state.form().references.targetLanguage === lang.name) {
+                                        <svg class="ref-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 6 9 17l-5-5"/>
+                                        </svg>
+                                    }
+                                </button>
+                            }
+                        </div>
+                    }
+                </span>
+            </div>
+        </div>
+
+        <div class="ref-upload-grid references-upload-grid">
+            <article class="ref-upload-card">
+                <div class="ref-upload-card-header">
+                    <span class="ref-upload-card-lang">{{ state.form().references.sourceLanguage || 'Source Language' }}</span>
+                    <span class="ref-upload-card-role">Source</span>
+                </div>
+                <div class="ref-upload-card-body">
+                    @for (file of state.form().references.sourceDocs; track file; let i = $index) {
+                        <div class="ref-file-row">
+                            <svg class="ref-file-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span class="ref-file-name">{{ file }}</span>
+                            <button type="button" class="ref-file-remove" (click)="removeSourceDoc(i)" aria-label="Remove document">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    }
+
+                    <div class="ref-upload-dropzone"
+                         [class.drag-active]="sourceDragActive()"
+                         [class.compact]="state.form().references.sourceDocs.length > 0"
+                         (click)="triggerSourceUpload()"
+                         (dragover)="onDragOver($event)"
+                         (dragenter)="onSourceDragEnter($event)"
+                         (dragleave)="onSourceDragLeave($event)"
+                         (drop)="onSourceDrop($event)">
+                        <span class="ref-dropzone-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        </span>
+                        @if (state.form().references.sourceDocs.length === 0) {
+                            <span class="ref-dropzone-title">Drop files here or click to browse</span>
+                        } @else {
+                            <span class="ref-dropzone-title">Add more files</span>
+                        }
+                        <span class="ref-dropzone-formats">.pdf · .docx · .pptx · .xlsx · .txt · .csv · .tmx · .xliff</span>
+                        <span class="ref-dropzone-limit">Max 10 MB per file</span>
+                    </div>
+                    <input #sourceFileInput type="file" multiple hidden accept=".pdf,.docx,.pptx,.xlsx,.xls,.txt,.csv,.tmx,.xliff,.sdlxliff,.tbx" (change)="onSourceFileSelected($event)">
+                </div>
+            </article>
+
+            <article class="ref-upload-card">
+                <div class="ref-upload-card-header">
+                    <span class="ref-upload-card-lang">{{ state.form().references.targetLanguage || 'Target Language' }}</span>
+                    <span class="ref-upload-card-role">Target</span>
+                </div>
+                <div class="ref-upload-card-body">
+                    @for (file of state.form().references.targetDocs; track file; let i = $index) {
+                        <div class="ref-file-row">
+                            <svg class="ref-file-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span class="ref-file-name">{{ file }}</span>
+                            <button type="button" class="ref-file-remove" (click)="removeTargetDoc(i)" aria-label="Remove document">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    }
+
+                    <div class="ref-upload-dropzone"
+                         [class.drag-active]="targetDragActive()"
+                         [class.compact]="state.form().references.targetDocs.length > 0"
+                         (click)="triggerTargetUpload()"
+                         (dragover)="onDragOver($event)"
+                         (dragenter)="onTargetDragEnter($event)"
+                         (dragleave)="onTargetDragLeave($event)"
+                         (drop)="onTargetDrop($event)">
+                        <span class="ref-dropzone-icon" aria-hidden="true">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        </span>
+                        @if (state.form().references.targetDocs.length === 0) {
+                            <span class="ref-dropzone-title">Drop files here or click to browse</span>
+                        } @else {
+                            <span class="ref-dropzone-title">Add more files</span>
+                        }
+                        <span class="ref-dropzone-formats">.pdf · .docx · .pptx · .xlsx · .txt · .csv · .tmx · .xliff</span>
+                        <span class="ref-dropzone-limit">Max 10 MB per file</span>
+                    </div>
+                    <input #targetFileInput type="file" multiple hidden accept=".pdf,.docx,.pptx,.xlsx,.xls,.txt,.csv,.tmx,.xliff,.sdlxliff,.tbx" (change)="onTargetFileSelected($event)">
+                </div>
+            </article>
+        </div>
+
+        @if (pendingSourceFiles().size > 0 || pendingTargetFiles().size > 0) {
+            <p class="ref-upload-hint">Files will be uploaded on save</p>
+        }
+
+        @if (pendingSourceFiles().size > 0 && pendingTargetFiles().size > 0 && extractor.extractionState() === 'idle') {
+            <div class="ref-extract-action">
+                <button type="button" class="btn-extract" (click)="extractReferenceExamples()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+                    Extract Examples from Documents
+                </button>
+                <span class="ref-extract-hint">Analyze your documents to find translation examples automatically</span>
+            </div>
+        }
+
+        @if (extractor.extractionState() === 'uploading') {
+            <div class="ref-extract-loading">
+                <div class="ref-extract-loading-spinner"></div>
+                <div class="ref-extract-loading-text">
+                    <span class="ref-extract-loading-title">Analyzing documents&#x2026;</span>
+                    <span class="ref-extract-loading-subtitle">Extracting text and identifying translation patterns</span>
+                </div>
+            </div>
+        }
+
+        @if (extractor.extractionState() === 'error') {
+            <div class="ref-extract-error">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                <span>{{ extractor.extractionError() }}</span>
+                <button type="button" class="ref-extract-retry" (click)="extractReferenceExamples()">Retry</button>
+            </div>
+        }
+
+        @if (extractor.extractionState() === 'done' && extractor.extractionResults().length > 0) {
+            <div class="llm-suggestions-panel">
+                <div class="llm-suggestions-header">
+                    <svg class="llm-suggestions-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span class="llm-suggestions-label">Examples extracted from your documents</span>
+                </div>
+                <div class="llm-suggestions-body">
+                    @for (cat of extractor.extractionResults(); track cat.category; let ci = $index) {
+                        <div class="llm-suggestion-group">
+                            <div class="llm-suggestion-group-header">
+                                <span class="llm-suggestion-category">{{ cat.category }}</span>
+                                <button type="button" class="llm-suggestion-accept-group" (click)="acceptExtractedCategory(ci)">
+                                    Accept theme
+                                </button>
+                            </div>
+                            <div class="llm-suggestion-examples">
+                                @for (ex of cat.examples; track ex.source; let ei = $index) {
+                                    <div class="llm-suggestion-example">
+                                        <div class="llm-suggestion-content">
+                                            <div class="llm-suggestion-pair">
+                                                <span class="llm-suggestion-source">"{{ ex.source }}"</span>
+                                                <svg class="llm-suggestion-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14m-4-4 4 4-4 4"/></svg>
+                                                <span class="llm-suggestion-translated">"{{ ex.translated }}"</span>
+                                            </div>
+                                            @if (ex.note) {
+                                                <p class="llm-suggestion-note">{{ ex.note }}</p>
+                                            }
+                                        </div>
+                                        <button type="button" class="llm-suggestion-accept-single" (click)="acceptSingleExtractedExample(ci, ei)" title="Accept this example">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+                @if (extractor.extractionWarnings().length > 0) {
+                    <div class="ref-extract-warnings">
+                        @for (warning of extractor.extractionWarnings(); track warning) {
+                            <span class="ref-extract-warning">{{ warning }}</span>
+                        }
+                    </div>
+                }
+                <div class="llm-suggestions-footer">
+                    <button type="button" class="btn-secondary btn-sm" (click)="dismissExtractedExamples()">Dismiss All</button>
+                    <button type="button" class="btn-primary btn-sm" (click)="acceptAllExtractedExamples()">Accept All</button>
+                </div>
+            </div>
+        }
+
+        <div class="references-design-guidance">
+            <span class="references-tip-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 17 0Z"/>
+                </svg>
+            </span>
+            <div>
+                <strong>Guidance</strong>
+                <p>Upload matching source and target files when you want the system to extract translation examples automatically.</p>
+            </div>
+        </div>
+    </div>
+</section>

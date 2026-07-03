@@ -1,0 +1,190 @@
+/**
+ * Voice Selector Component Styles
+ *
+ * Dropdown styles for brand voice / playbook selection.
+ *
+ * ## Structure:
+ * - Container: Relative positioning for dropdown
+ * - Trigger: Pill-shaped button showing current selection
+ * - Menu: Floating dropdown with voice options
+ * - Items: Voice entries with hover/active states
+ */
+
+/* ==========================================================================
+   CONTAINER
+   ========================================================================== */
+
+.voice-dropdown-container {
+  position: relative;
+  display: inline-block;
+}
+
+/* ==========================================================================
+   TRIGGER BUTTON (Pill Style)
+   ========================================================================== */
+
+.playbook-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: all var(--duration-fast);
+  box-shadow: 0 1px 2px rgba(26, 21, 18, 0.03);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--charcoal);
+}
+
+.playbook-pill:hover {
+  border-color: var(--copper);
+  box-shadow: 0 2px 8px rgba(184, 115, 51, 0.1);
+}
+
+.playbook-pill:focus-visible {
+  outline: 2px solid var(--copper);
+  outline-offset: 2px;
+}
+
+/* Profile Dot Indicator */
+.profile-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--stone);
+}
+
+.profile-dot.custom {
+  background: linear-gradient(135deg, var(--copper), var(--copper-light));
+}
+
+/* ==========================================================================
+   DROPDOWN MENU
+   ========================================================================== */
+
+.voice-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  min-width: 260px;
+  max-height: 360px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(32px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 0.75rem;
+  box-shadow:
+    0 8px 30px rgba(26, 21, 18, 0.08),
+    0 4px 10px rgba(26, 21, 18, 0.04);
+  z-index: 100;
+  will-change: transform, opacity;
+  animation: voiceDropdownReveal 0.2s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  transform-origin: top center;
+}
+
+@keyframes voiceDropdownReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   DROPDOWN ITEMS
+   ========================================================================== */
+
+.voice-dropdown-items {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: var(--space-2) 0;
+}
+
+/* Group Labels */
+.voice-dropdown-group-label {
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-ui);
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* Divider */
+.voice-dropdown-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: var(--space-2) 0;
+}
+
+/* Individual Voice Item */
+.voice-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.voice-dropdown-item:hover {
+  background: linear-gradient(90deg, rgba(184, 115, 51, 0.06), transparent);
+  border-left-color: var(--copper);
+}
+
+.voice-dropdown-item.active {
+  background: linear-gradient(90deg, rgba(184, 115, 51, 0.1), rgba(184, 115, 51, 0.02));
+  border-left-color: var(--copper);
+}
+
+/* ==========================================================================
+   VOICE INFO
+   ========================================================================== */
+
+.voice-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.voice-name {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--charcoal);
+}
+
+.voice-desc {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   PLAYBOOK BADGE
+   ========================================================================== */
+
+.playbook-badge {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--copper);
+  padding: 0.125rem 0.5rem;
+  background: rgba(184, 115, 51, 0.1);
+  border-radius: 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}

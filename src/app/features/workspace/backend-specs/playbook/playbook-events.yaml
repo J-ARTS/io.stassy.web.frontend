@@ -1,0 +1,658 @@
+asyncapi: 2.6.0
+info:
+  title: STASSY Playbook Service Events
+  version: 1.0.0
+  description: |
+    AsyncAPI specification for Kafka events produced by the Playbook Service.
+
+    ## Topics
+    - `stassy.playbook.playbooks.v1` - Playbook lifecycle events (create, update, delete, version)
+    - `stassy.playbook.teams.v1` - Team membership events
+    - `stassy.playbook.techniques.v1` - Technique generation events
+
+servers:
+  production:
+    url: kafka.stassy.svc.cluster.local:9092
+    protocol: kafka
+    description: Production Kafka cluster
+  staging:
+    url: kafka-staging.stassy.svc.cluster.local:9092
+    protocol: kafka
+    description: Staging Kafka cluster
+
+channels:
+  # ==========================================================================
+  # PLAYBOOK LIFECYCLE EVENTS
+  # ==========================================================================
+  stassy.playbook.playbooks.v1:
+    description: Playbook lifecycle events (create, update, delete, version history)
+    publish:
+      operationId: publishPlaybookEvent
+      summary: Publish playbook lifecycle events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/PlaybookCreated'
+          - $ref: '#/components/messages/PlaybookUpdated'
+          - $ref: '#/components/messages/PlaybookDeleted'
+          - $ref: '#/components/messages/PlaybookVersionCreated'
+          - $ref: '#/components/messages/AutoGenCompleted'
+    bindings:
+      kafka:
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          retention.ms: 7776000000  # 90 days
+          cleanup.policy: delete
+
+  # ==========================================================================
+  # TEAM EVENTS
+  # ==========================================================================
+  stassy.playbook.teams.v1:
+    description: Playbook team membership and ownership events
+    publish:
+      operationId: publishTeamEvent
+      summary: Publish team membership events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/TeamMemberAdded'
+          - $ref: '#/components/messages/TeamMemberRemoved'
+          - $ref: '#/components/messages/TeamMemberRoleUpdated'
+          - $ref: '#/components/messages/OwnershipTransferred'
+    bindings:
+      kafka:
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          retention.ms: 7776000000  # 90 days
+          cleanup.policy: delete
+
+  # ==========================================================================
+  # TECHNIQUE EVENTS
+  # ==========================================================================
+  stassy.playbook.techniques.v1:
+    description: Content-type technique generation events
+    publish:
+      operationId: publishTechniqueEvent
+      summary: Publish technique generation events
+      message:
+        $ref: '#/components/messages/TechniqueGenerated'
+    bindings:
+      kafka:
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          retention.ms: 2592000000  # 30 days
+          cleanup.policy: delete
+
+components:
+  # ==========================================================================
+  # MESSAGES
+  # ==========================================================================
+  messages:
+    # ------------------------------------------------------------------------
+    # Playbook Lifecycle Messages
+    # ------------------------------------------------------------------------
+    PlaybookCreated:
+      name: PlaybookCreated
+      title: Playbook Created
+      summary: A new playbook has been created with its initial version
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PlaybookCreatedEvent'
+      examples:
+        - name: New marketing playbook
+          payload:
+            eventId: "evt_01HQGXK5V7Y8Z9ABC123"
+            eventType: "PlaybookCreated"
+            eventVersion: "1.0"
+            timestamp: "2024-01-15T10:30:00.000Z"
+            source: "playbook-service"
+            correlationId: "req_xyz789"
+            data:
+              playbookKey: "playbook-a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+              name: "Marketing Voice"
+              headline: "Bold and energetic marketing content"
+              language: "English"
+              contentType: "marketing"
+              surface: "website"
+              audience: "young professionals"
+              translationMode: "balanced"
+              version: "1.0.0"
+              isSystemDefault: false
+              teamMemberCount: 1
+              primaryOwnerId: "usr_owner123"
+            metadata:
+              userId: "usr_owner123"
+              workspaceId: "ws_def456"
+
+    PlaybookUpdated:
+      name: PlaybookUpdated
+      title: Playbook Updated
+      summary: A playbook has been updated with a new version
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PlaybookUpdatedEvent'
+
+    PlaybookDeleted:
+      name: PlaybookDeleted
+      title: Playbook Deleted
+      summary: A playbook has been permanently deleted (cascades to versions, prompts, techniques)
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PlaybookDeletedEvent'
+
+    PlaybookVersionCreated:
+      name: PlaybookVersionCreated
+      title: Playbook Version Created
+      summary: A new version record has been created for a playbook
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PlaybookVersionCreatedEvent'
+
+    AutoGenCompleted:
+      name: AutoGenCompleted
+      title: Auto-Generate Completed
+      summary: LLM-based playbook auto-generation from an uploaded document has completed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/AutoGenCompletedEvent'
+
+    # ------------------------------------------------------------------------
+    # Team Messages
+    # ------------------------------------------------------------------------
+    TeamMemberAdded:
+      name: TeamMemberAdded
+      title: Team Member Added
+      summary: A member has been added to a playbook team
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TeamMemberAddedEvent'
+
+    TeamMemberRemoved:
+      name: TeamMemberRemoved
+      title: Team Member Removed
+      summary: A member has been removed from a playbook team
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TeamMemberRemovedEvent'
+
+    TeamMemberRoleUpdated:
+      name: TeamMemberRoleUpdated
+      title: Team Member Role Updated
+      summary: A team member's role has been changed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TeamMemberRoleUpdatedEvent'
+
+    OwnershipTransferred:
+      name: OwnershipTransferred
+      title: Ownership Transferred
+      summary: Primary ownership of a playbook has been transferred to another team member
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/OwnershipTransferredEvent'
+
+    # ------------------------------------------------------------------------
+    # Technique Messages
+    # ------------------------------------------------------------------------
+    TechniqueGenerated:
+      name: TechniqueGenerated
+      title: Technique Generated
+      summary: A content-type technique block has been generated or regenerated by the LLM
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TechniqueGeneratedEvent'
+
+  # ==========================================================================
+  # SCHEMAS
+  # ==========================================================================
+  schemas:
+    # ------------------------------------------------------------------------
+    # Event Envelope (shared with workspace-events.yaml)
+    # ------------------------------------------------------------------------
+    EventEnvelope:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - data
+      properties:
+        eventId:
+          type: string
+          description: Unique event identifier (ULID)
+          example: "evt_01HQGXK5V7Y8Z9ABC123"
+        eventType:
+          type: string
+          description: Event type name
+          example: "PlaybookCreated"
+        eventVersion:
+          type: string
+          description: Schema version
+          example: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+          description: Event timestamp (ISO 8601)
+          example: "2024-01-15T10:30:00.000Z"
+        source:
+          type: string
+          description: Producing service name
+          example: "playbook-service"
+        correlationId:
+          type: string
+          description: Request ID that triggered this event
+          example: "req_xyz789"
+        causationId:
+          type: string
+          description: ID of the event that caused this event
+        metadata:
+          $ref: '#/components/schemas/EventMetadata'
+
+    EventMetadata:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: ID of the user who triggered the event
+        workspaceId:
+          type: string
+          description: ID of the affected workspace
+        traceId:
+          type: string
+          description: Distributed tracing ID
+
+    # ------------------------------------------------------------------------
+    # Playbook Lifecycle Event Payloads
+    # ------------------------------------------------------------------------
+    PlaybookCreatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - playbookKey
+                - name
+                - contentType
+                - translationMode
+                - version
+                - primaryOwnerId
+              properties:
+                playbookKey:
+                  type: string
+                  description: Unique playbook identifier (format 'playbook-{uuid}')
+                name:
+                  type: string
+                  description: Playbook display name
+                headline:
+                  type: string
+                  nullable: true
+                  description: One-line tagline
+                language:
+                  type: string
+                  nullable: true
+                  description: Primary output language (e.g., 'English')
+                contentType:
+                  type: string
+                  description: Content type (e.g., 'marketing', 'support')
+                surface:
+                  type: string
+                  description: Content surface/channel
+                audience:
+                  type: string
+                  description: Target audience
+                translationMode:
+                  type: string
+                  enum: [native, strict, balanced, faithful, transcreation]
+                  description: Translation fidelity mode
+                version:
+                  type: string
+                  description: Initial version (always '1.0.0')
+                isSystemDefault:
+                  type: boolean
+                  description: Whether this is a system default playbook
+                teamMemberCount:
+                  type: integer
+                  description: Number of team members
+                primaryOwnerId:
+                  type: string
+                  description: User ID of the primary owner
+
+    PlaybookUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - playbookKey
+                - previousVersion
+                - newVersion
+                - updatedByUserId
+              properties:
+                playbookKey:
+                  type: string
+                  description: Playbook identifier
+                name:
+                  type: string
+                  description: Current playbook name
+                previousVersion:
+                  type: string
+                  description: Version before the update (e.g., '1.0.0')
+                newVersion:
+                  type: string
+                  description: Version after the update (e.g., '1.1.0')
+                changeNote:
+                  type: string
+                  description: Human-readable description of the change
+                updatedByUserId:
+                  type: string
+                  description: User ID of the person who made the update
+                changedFields:
+                  type: array
+                  items:
+                    type: string
+                  description: List of top-level fields that changed (e.g., ['tone', 'rules', 'vocabulary'])
+
+    PlaybookDeletedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - playbookKey
+                - deletedByUserId
+              properties:
+                playbookKey:
+                  type: string
+                  description: Playbook identifier (now deleted)
+                name:
+                  type: string
+                  description: Playbook name at time of deletion
+                deletedByUserId:
+                  type: string
+                  description: User ID of the primary owner who deleted it
+                lastVersion:
+                  type: string
+                  description: Last version before deletion
+
+    PlaybookVersionCreatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - playbookKey
+                - versionId
+                - version
+                - createdByUserId
+              properties:
+                playbookKey:
+                  type: string
+                  description: Playbook identifier
+                versionId:
+                  type: string
+                  description: Unique version record ID (format '{playbookKey}-{semver}')
+                version:
+                  type: string
+                  description: Semantic version string (e.g., '1.1.0')
+                changeNote:
+                  type: string
+                  description: Description of the change
+                createdByUserId:
+                  type: string
+                  description: User who triggered the version creation
+
+    AutoGenCompletedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - confidence
+                - documentChars
+              properties:
+                confidence:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                  description: LLM confidence score for the overall generation quality
+                documentChars:
+                  type: integer
+                  description: Number of characters extracted from the uploaded document
+                wasTruncated:
+                  type: boolean
+                  description: Whether the document was truncated (>15000 chars)
+                detectedContentType:
+                  type: string
+                  nullable: true
+                  description: Content type detected from the document
+                detectedLanguage:
+                  type: string
+                  nullable: true
+                  description: Language detected from the document
+                documentFilename:
+                  type: string
+                  description: Original filename of the uploaded document
+                modelUsed:
+                  type: string
+                  description: LLM model used for generation
+                warnings:
+                  type: array
+                  items:
+                    type: string
+                  description: Any warnings generated during auto-generation
+
+    # ------------------------------------------------------------------------
+    # Team Event Payloads
+    # ------------------------------------------------------------------------
+    TeamMemberAddedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - playbookKey
+                - memberId
+                - memberName
+                - role
+                - addedByUserId
+              properties:
+                playbookKey:
+                  type: string
+                  description: Playbook identifier
+                memberId:
+                  type: string
+                  description: User ID of the added member
+                memberName:
+                  type: string
+                  description: Display name of the added member
+                memberInitials:
+                  type: string
+                  description: Two-letter initials
+                role:
+                  type: string
+                  enum: [primary_owner, co_owner, user, reviewer]
+                  description: Assigned role
+                canReview:
+                  type: boolean
+                  description: Whether the member can review translations
+                addedByUserId:
+                  type: string
+                  description: User ID of the person who added this member
+                addedByName:
+                  type: string
+                  description: Name of the person who added this member
+
+    TeamMemberRemovedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - playbookKey
+                - memberId
+                - removedByUserId
+              properties:
+                playbookKey:
+                  type: string
+                  description: Playbook identifier
+                memberId:
+                  type: string
+                  description: User ID of the removed member
+                memberName:
+                  type: string
+                  nullable: true
+                  description: Display name of the removed member
+                previousRole:
+                  type: string
+                  enum: [co_owner, user, reviewer]
+                  description: Role the member had before removal
+                removedByUserId:
+                  type: string
+                  description: User ID of the person who removed this member
+                removedByName:
+                  type: string
+                  description: Name of the person who removed this member
+
+    TeamMemberRoleUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - playbookKey
+                - memberId
+                - previousRole
+                - newRole
+                - updatedByUserId
+              properties:
+                playbookKey:
+                  type: string
+                  description: Playbook identifier
+                memberId:
+                  type: string
+                  description: User ID of the member whose role changed
+                memberName:
+                  type: string
+                  description: Display name
+                previousRole:
+                  type: string
+                  enum: [co_owner, user, reviewer]
+                  description: Role before the change
+                newRole:
+                  type: string
+                  enum: [primary_owner, co_owner, user, reviewer]
+                  description: Role after the change
+                canReview:
+                  type: boolean
+                  description: Whether canReview was also updated
+                updatedByUserId:
+                  type: string
+                  description: User ID of the person who made the change
+                updatedByName:
+                  type: string
+                  description: Name of the person who made the change
+
+    OwnershipTransferredEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - playbookKey
+                - previousOwnerId
+                - newOwnerId
+              properties:
+                playbookKey:
+                  type: string
+                  description: Playbook identifier
+                previousOwnerId:
+                  type: string
+                  description: User ID of the previous primary owner (now co_owner)
+                previousOwnerName:
+                  type: string
+                  description: Name of the previous owner
+                newOwnerId:
+                  type: string
+                  description: User ID of the new primary owner
+                newOwnerName:
+                  type: string
+                  description: Name of the new owner
+
+    # ------------------------------------------------------------------------
+    # Technique Event Payloads
+    # ------------------------------------------------------------------------
+    TechniqueGeneratedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - playbookKey
+                - playbookVersion
+                - contentType
+                - modelUsed
+              properties:
+                playbookKey:
+                  type: string
+                  description: Playbook identifier
+                playbookVersion:
+                  type: string
+                  description: Playbook version this technique was generated for
+                contentType:
+                  type: string
+                  description: Content type axis (e.g., 'marketing')
+                surface:
+                  type: string
+                  description: Surface axis (e.g., 'website')
+                audience:
+                  type: string
+                  description: Audience axis
+                translationMode:
+                  type: string
+                  enum: [native, strict, balanced, faithful, transcreation]
+                  description: Translation mode axis
+                referenceCount:
+                  type: integer
+                  description: Number of reference translation pairs used
+                referenceHash:
+                  type: string
+                  nullable: true
+                  description: SHA-256 hash (16 chars) of reference content
+                techniqueGuidanceLength:
+                  type: integer
+                  description: Length of the generated technique text in characters
+                contentFitCriteriaLength:
+                  type: integer
+                  description: Length of the extracted content-fit criteria
+                modelUsed:
+                  type: string
+                  description: LLM model used for generation (e.g., 'mistral-large-latest')
+                regeneratedCount:
+                  type: integer
+                  description: How many times this technique has been regenerated
+                isRegeneration:
+                  type: boolean
+                  description: Whether this was a regeneration (vs first generation)

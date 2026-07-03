@@ -1,0 +1,302 @@
+<!-- Backdrop -->
+<div class="backdrop" (click)="close.emit()" [class.visible]="isOpen()"></div>
+
+<!-- Drawer -->
+<div class="drawer" [class.open]="isOpen()">
+    <!-- Header -->
+    <header class="drawer-header">
+        <div class="header-content">
+            <span class="drawer-heading-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 12a9 9 0 1 0 3-6.7"/>
+                    <path d="M3 3v6h6"/>
+                    <path d="M12 7v5l3 2"/>
+                </svg>
+            </span>
+            <div class="drawer-heading-copy">
+                <div class="drawer-title-row">
+                    <h2 class="drawer-title">Version History</h2>
+                    <span class="version-count">{{ versions().length }} version{{ versions().length === 1 ? '' : 's' }}</span>
+                </div>
+                <p class="drawer-subtitle">Review saved playbook changes and restore earlier versions.</p>
+            </div>
+        </div>
+        <button class="close-btn" (click)="close.emit()" aria-label="Close version history">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+        </button>
+    </header>
+
+    <!-- Content -->
+    <div class="drawer-content">
+        @if (versions().length === 0) {
+            <div class="empty-state">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p>No version history yet</p>
+                <span class="empty-hint">Changes will be tracked when you edit this playbook</span>
+            </div>
+        } @else {
+            <div class="version-list">
+                @for (version of visibleVersions(); track version.id; let i = $index) {
+                    <div class="version-card"
+                         [class.expanded]="expandedVersionId() === version.id"
+                         [class.is-current]="isCurrentVersion(version)">
+
+                        <!-- Version Header -->
+                        <div class="version-header">
+                            <button
+                                type="button"
+                                class="version-header-toggle"
+                                (click)="toggleVersion(version.id)"
+                                [attr.aria-expanded]="expandedVersionId() === version.id"
+                            >
+                                <div class="version-header-line">
+                                    <div class="version-info">
+                                        <span class="version-number">v{{ version.version }}</span>
+                                        @if (isCurrentVersion(version)) {
+                                            <span class="current-badge">Current</span>
+                                        }
+                                        @if (version.restoredFromVersionId) {
+                                            <span class="restored-badge">
+                                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                                    <path d="M3 12a9 9 0 109-9"/>
+                                                    <path d="M3 3v6h6"/>
+                                                </svg>
+                                                Restored
+                                            </span>
+                                        }
+                                    </div>
+                                    <div class="version-meta">
+                                        <span class="version-author">{{ version.editedByName || 'Unknown' }}</span>
+                                        <span class="dot">·</span>
+                                        <span class="version-date">{{ formatDate(version.editedAt) }}</span>
+                                    </div>
+                                </div>
+                                <div class="version-summary">
+                                    @if (version.label) {
+                                        <span class="version-label-badge">{{ version.label }}</span>
+                                    }
+                                    <span class="summary-text">{{ version.changeSummary || version.diffSummary }}</span>
+                                </div>
+                            </button>
+
+                            @if (!isCurrentVersion(version)) {
+                                <div class="version-header-actions" aria-label="Version actions">
+                                    <button type="button" class="btn-restore" (click)="requestRestore(version.id, $event)">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path d="M9 14 4 9l5-5"/>
+                                            <path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>
+                                        </svg>
+                                        Restore
+                                    </button>
+                                    <button type="button" class="btn-delete-version" (click)="requestDeleteVersion(version.id, $event)">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path d="M3 6h18"/>
+                                            <path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                                            <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                                        </svg>
+                                        Delete
+                                    </button>
+                                </div>
+                            }
+
+                            <button
+                                type="button"
+                                class="version-expand-button"
+                                (click)="toggleVersion(version.id)"
+                                [attr.aria-expanded]="expandedVersionId() === version.id"
+                                aria-label="Toggle version details"
+                            >
+                                <svg class="expand-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Version Details (Expanded) -->
+                        @if (expandedVersionId() === version.id) {
+                            <div class="version-details">
+                                <!-- Diff Content -->
+                                @if (version.diffJson.length === 0) {
+                                    <p class="no-diff">
+                                        @if (isCurrentVersion(version)) {
+                                            Current version snapshot.
+                                        } @else {
+                                            No recorded content changes for this version.
+                                        }
+                                    </p>
+                                } @else {
+                                    <!-- Group by section -->
+                                    @for (section of getSections(version.diffJson); track section) {
+                                        <div class="diff-section">
+                                            <h4 class="section-name">{{ section }}</h4>
+                                            <div class="diff-items">
+                                                @for (item of getSectionDiffs(version.diffJson, section); track item.path) {
+                                                    <div class="diff-item" [class]="'op-' + item.op">
+                                                        <span class="diff-op">
+                                                            @switch (item.op) {
+                                                                @case ('add') { + }
+                                                                @case ('remove') { − }
+                                                                @case ('replace') { ~ }
+                                                            }
+                                                        </span>
+                                                        <span class="diff-path">{{ formatPath(item.path) }}</span>
+                                                        @if (item.op === 'replace' && isSimpleValue(item.before) && isSimpleValue(item.after)) {
+                                                            <div class="diff-values">
+                                                                <span class="before">{{ formatValue(item.before) }}</span>
+                                                                <span class="arrow">→</span>
+                                                                <span class="after">{{ formatValue(item.after) }}</span>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Load More -->
+            @if (hasMore()) {
+                <div class="load-more-section">
+                    <button type="button" class="btn-load-more" (click)="loadMore()">
+                        <span>Show {{ remainingCount() }} more version{{ remainingCount() === 1 ? '' : 's' }}</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </button>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@if (restoreCandidateVersion(); as versionToRestore) {
+    <div class="version-restore-dialog-backdrop" (click)="cancelRestore()">
+        <section
+            class="version-restore-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="version-restore-dialog-title"
+            aria-describedby="version-restore-dialog-description"
+            (click)="$event.stopPropagation()"
+        >
+            <header class="version-restore-dialog__header">
+                <div class="version-restore-dialog__heading">
+                    <span class="version-restore-dialog__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M3 12a9 9 0 109-9"/>
+                            <path d="M3 3v6h6"/>
+                            <path d="M12 7v5l3 2"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3 id="version-restore-dialog-title">Restore version v{{ versionToRestore.version }}?</h3>
+                        <p id="version-restore-dialog-description">
+                            This will create a <strong>new version</strong> with the content from
+                            <strong>v{{ versionToRestore.version }}</strong>. No existing versions will be modified.
+                        </p>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    class="version-restore-dialog__close"
+                    (click)="cancelRestore()"
+                    aria-label="Close restore version dialog"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </header>
+            <footer class="version-restore-dialog__actions">
+                <button type="button" class="btn-cancel-restore" (click)="cancelRestore()">
+                    Cancel
+                </button>
+                <button type="button" class="btn-confirm-restore" (click)="executeRestore(versionToRestore.id)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M9 14 4 9l5-5"/>
+                        <path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>
+                    </svg>
+                    Restore this version
+                </button>
+            </footer>
+        </section>
+    </div>
+}
+
+@if (deleteCandidateVersion(); as versionToDelete) {
+    <div class="version-delete-dialog-backdrop" (click)="cancelDeleteVersion()">
+        <section
+            class="version-delete-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="version-delete-dialog-title"
+            aria-describedby="version-delete-dialog-description"
+            (click)="$event.stopPropagation()"
+        >
+            <header class="version-delete-dialog__header">
+                <div class="version-delete-dialog__heading">
+                    <span class="version-delete-dialog__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M3 6h18"/>
+                            <path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                            <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                            <path d="M10 11v6M14 11v6"/>
+                        </svg>
+                    </span>
+                    <h3 id="version-delete-dialog-title">Delete version v{{ versionToDelete.version }}?</h3>
+                </div>
+                <button
+                    type="button"
+                    class="version-delete-dialog__close"
+                    (click)="cancelDeleteVersion()"
+                    [disabled]="deletingVersionId() === versionToDelete.id"
+                    aria-label="Close delete version dialog"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </header>
+            <div class="version-delete-dialog__body" id="version-delete-dialog-description">
+                <p>This saved version will be permanently removed from the playbook history.</p>
+                <p>This action cannot be undone.</p>
+            </div>
+            <footer class="version-delete-dialog__actions">
+                <button
+                    type="button"
+                    class="btn-cancel-restore"
+                    (click)="cancelDeleteVersion()"
+                    [disabled]="deletingVersionId() === versionToDelete.id"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="btn-delete-version-confirm"
+                    (click)="executeDeleteVersion(versionToDelete.id)"
+                    [disabled]="deletingVersionId() === versionToDelete.id"
+                >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M3 6h18"/>
+                        <path d="M8 6V4h8v2"/>
+                        <path d="M19 6l-1 14H6L5 6"/>
+                    </svg>
+                    @if (deletingVersionId() === versionToDelete.id) {
+                        <span>Deleting...</span>
+                    } @else {
+                        <span>Delete version</span>
+                    }
+                </button>
+            </footer>
+        </section>
+    </div>
+}

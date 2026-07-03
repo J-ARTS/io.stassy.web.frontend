@@ -1,0 +1,461 @@
+/* ── Suggestion Drawer ── */
+
+.suggestion-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 28, 24, 0.18);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  z-index: 1098;
+}
+.suggestion-drawer {
+  position: fixed;
+  top: 10px;
+  right: 20px;
+  bottom: 10px;
+  width: min(690px, calc(100vw - 40px));
+  max-width: none;
+  background: rgba(255, 255, 255, 0.93);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  border-radius: 28px;
+  box-shadow: 0 24px 70px rgba(31, 26, 20, 0.14), 0 4px 18px rgba(31, 26, 20, 0.08);
+  z-index: 1099;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.suggestion-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 26px 26px 24px;
+  border-bottom: 1px solid rgba(26, 21, 18, 0.08);
+  flex: 0 0 auto;
+}
+.suggestion-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.suggestion-heading-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 22px;
+  background: rgba(184, 115, 51, 0.1);
+  color: var(--copper, #B87333);
+}
+.suggestion-heading-icon svg {
+  width: 21px;
+  height: 21px;
+}
+.suggestion-heading h3 {
+  margin: 0;
+  color: var(--charcoal, #1A1512);
+  font-family: var(--font-display, 'DM Sans', sans-serif);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: 0;
+}
+.suggestion-heading p {
+  margin: 7px 0 0;
+  color: #6b7078;
+  font-size: var(--doc-control-font, var(--record-control-font));
+  font-weight: 600;
+  line-height: 1.35;
+}
+.suggestion-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 1px solid rgba(26, 21, 18, 0.09);
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 16px;
+  color: #1f232b;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(31, 26, 20, 0.06);
+  transition: background-color var(--duration-fast, 150ms) ease, border-color var(--duration-fast, 150ms) ease, transform var(--duration-fast, 150ms) ease;
+}
+.suggestion-close-btn:hover {
+  background: var(--white, #fff);
+  border-color: rgba(26, 21, 18, 0.16);
+  transform: translateY(-1px);
+}
+.suggestion-close-btn svg {
+  width: 22px;
+  height: 22px;
+}
+.suggestion-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+.suggestion-generate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 15px 20px;
+  border: none;
+  border-radius: 9999px;
+  font-family: var(--font-ui);
+  font-size: var(--doc-control-font, var(--record-control-font));
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  background: linear-gradient(135deg, var(--copper, #B87333), var(--copper-500, #9A5F27));
+  color: var(--white);
+  box-shadow: 0 12px 28px -18px rgba(154, 95, 39, 0.8);
+}
+.suggestion-generate-btn:hover:not(:disabled) {
+  box-shadow: 0 16px 32px -18px rgba(154, 95, 39, 0.9);
+}
+.suggestion-generate-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.suggestion-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 26px 24px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.suggestion-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: clamp(340px, 58vh, 680px);
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.suggestion-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: clamp(430px, 62vh, 780px);
+  padding: 36px 0;
+  color: #1f232b;
+}
+.suggestion-empty-visual {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 35px;
+  border-radius: 52px;
+  background: linear-gradient(145deg, rgba(184, 115, 51, 0.08), rgba(184, 115, 51, 0.16));
+  color: var(--copper, #B87333);
+}
+.suggestion-empty-document {
+  width: 62px;
+  height: 76px;
+  overflow: visible;
+  filter: drop-shadow(0 10px 14px rgba(31, 26, 20, 0.12));
+}
+.suggestion-document-page {
+  fill: rgba(255, 255, 255, 0.96);
+  stroke: rgba(184, 115, 51, 0.22);
+  stroke-width: 2;
+}
+.suggestion-document-fold {
+  fill: rgba(184, 115, 51, 0.1);
+  stroke: rgba(184, 115, 51, 0.12);
+  stroke-width: 2;
+}
+.suggestion-document-line {
+  stroke: rgba(184, 115, 51, 0.58);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.suggestion-sparkle {
+  position: absolute;
+  color: rgba(184, 115, 51, 0.26);
+}
+.suggestion-sparkle--one {
+  width: 22px;
+  height: 22px;
+  left: -28px;
+  top: 31px;
+}
+.suggestion-sparkle--two {
+  width: 18px;
+  height: 18px;
+  right: -26px;
+  top: 8px;
+}
+.suggestion-sparkle--three {
+  width: 15px;
+  height: 15px;
+  right: -42px;
+  top: 39px;
+}
+.suggestion-empty-title {
+  margin: 0;
+  color: #1f232b;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+.suggestion-empty-copy {
+  max-width: 430px;
+  margin: 18px 0 0;
+  color: #6b7078;
+  font-size: var(--doc-control-font, var(--record-control-font));
+  font-weight: 600;
+  line-height: 1.45;
+}
+.suggestion-tip {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0 26px 28px;
+  padding: 15px 20px;
+  border: 1px solid rgba(184, 115, 51, 0.14);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(184, 115, 51, 0.05), rgba(184, 115, 51, 0.025));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  flex: 0 0 auto;
+}
+.suggestion-tip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 22px;
+  background: rgba(184, 115, 51, 0.09);
+  color: var(--copper, #B87333);
+}
+.suggestion-tip-icon svg {
+  width: 21px;
+  height: 21px;
+}
+.suggestion-tip-title {
+  margin: 0;
+  color: #6b7078;
+  font-size: var(--doc-control-font, var(--record-control-font));
+  font-weight: 800;
+  line-height: 1.25;
+}
+.suggestion-tip-copy {
+  max-width: 560px;
+  margin: 7px 0 0;
+  color: #6b7078;
+  font-size: var(--doc-control-font, var(--record-control-font));
+  font-weight: 600;
+  line-height: 1.35;
+}
+.suggestion-card {
+  padding: 18px;
+  border: 1px solid rgba(26, 21, 18, 0.09);
+  border-radius: 12px;
+  margin-top: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 10px 26px rgba(31, 26, 20, 0.05);
+}
+.suggestion-texts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.suggestion-source { font-weight: 500; }
+.suggestion-arrow { color: var(--text-secondary); }
+.suggestion-target { color: var(--copper); }
+.suggestion-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.suggestion-granularity {
+  background: var(--warm-100, #F8F5F0);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.suggestion-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Origin badges */
+.suggestion-origin-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.origin-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.origin-statistical { background: #f0f0f0; color: #666; }
+.origin-llm { background: #e8f5e9; color: var(--status-success, #2e7d32); }
+.origin-evolution { background: #fff3e0; color: var(--status-warning, #e65100); }
+.origin-cluster { background: #e3f2fd; color: #1565c0; }
+.necessity-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #ffebee;
+  color: var(--status-error, #c62828);
+}
+
+/* Context info */
+.suggestion-context {
+  margin: 6px 0;
+  padding: 6px 8px;
+  background: var(--warm-100, #F8F5F0);
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+.context-tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.context-tag {
+  background: var(--copper);
+  color: var(--white);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+.context-hint {
+  color: var(--text-secondary);
+  margin: 0;
+  font-style: italic;
+}
+
+/* Snippet */
+.suggestion-snippet {
+  margin: 4px 0;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+}
+.snippet-label {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.snippet-text {
+  font-style: italic;
+}
+
+/* Reason */
+.suggestion-reason {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin: 4px 0 6px;
+}
+
+/* Synonyms in meta */
+.suggestion-synonyms {
+  font-style: italic;
+}
+
+@media (max-width: 760px) {
+  .suggestion-drawer {
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: calc(100vw - 16px);
+    border-radius: 24px;
+  }
+  .suggestion-drawer-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 22px 20px 20px;
+  }
+  .suggestion-heading {
+    flex: 1 1 min(18rem, 100%);
+    gap: 12px;
+  }
+  .suggestion-heading-icon {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+  .suggestion-heading h3 {
+    font-size: 18px;
+  }
+  .suggestion-heading p {
+    font-size: var(--doc-control-font, var(--record-control-font));
+  }
+  .suggestion-close-btn {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+  }
+  .suggestion-header-actions {
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+  .suggestion-generate-btn {
+    width: auto;
+  }
+  .suggestion-drawer-body {
+    padding: 0 20px 22px;
+  }
+  .suggestion-empty {
+    min-height: clamp(330px, 54vh, 560px);
+  }
+  .suggestion-empty-visual {
+    width: 104px;
+    height: 104px;
+    margin-bottom: 32px;
+  }
+  .suggestion-empty-title {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .suggestion-empty-copy {
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 600;
+  }
+  .suggestion-tip {
+    margin: 0 20px 22px;
+    padding: 18px;
+  }
+  .suggestion-tip-title {
+    font-size: var(--doc-control-font, var(--record-control-font));
+  }
+  .suggestion-tip-copy {
+    font-size: var(--doc-control-font, var(--record-control-font));
+    font-weight: 600;
+  }
+}

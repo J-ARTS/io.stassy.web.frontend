@@ -1,0 +1,614 @@
+@if (playbook(); as book) {
+<div class="page">
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <a routerLink="/playbooks" class="back-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 19l-7-7 7-7"/></svg>
+      Back
+    </a>
+    <div class="top-bar-right">
+      @if (canEdit()) {
+        <div class="playbook-status-control" (appClickOutside)="closeStatusMenu()">
+          <button
+            type="button"
+            class="playbook-status-trigger"
+            [ngClass]="'playbook-status-trigger--' + statusClass()"
+            [attr.aria-expanded]="showStatusMenu()"
+            [disabled]="updatingStatus()"
+            (click)="toggleStatusMenu()">
+            <span class="playbook-status-dot" aria-hidden="true"></span>
+            <span>{{ playbookStatus() }}</span>
+            <svg class="playbook-status-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          @if (showStatusMenu()) {
+            <div class="playbook-status-menu" role="menu" aria-label="Set playbook status">
+              @for (status of statusOptions; track status) {
+                <button
+                  type="button"
+                  class="playbook-status-option"
+                  [class.playbook-status-option--active]="status === playbookStatus()"
+                  role="menuitemradio"
+                  [attr.aria-checked]="status === playbookStatus()"
+                  (click)="setPlaybookStatus(status)">
+                  <span class="playbook-status-option-dot" [ngClass]="'playbook-status-option-dot--' + statusClass(status)" aria-hidden="true"></span>
+                  <span>{{ status }}</span>
+                  @if (status === playbookStatus()) {
+                    <svg class="playbook-status-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                      <path d="m5 12 4 4L19 6"/>
+                    </svg>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <span class="playbook-status-static" [ngClass]="'playbook-status-static--' + statusClass()">
+          <span class="playbook-status-dot" aria-hidden="true"></span>
+          {{ playbookStatus() }}
+        </span>
+      }
+      <button class="history-btn" (click)="showVersionHistory.set(true)" [attr.aria-expanded]="showVersionHistory()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        History
+      </button>
+      <button class="export-btn" (click)="exportPlaybook()" title="Export playbook (user content only)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+          <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
+          <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />
+        </svg>
+        Export
+      </button>
+      @if (!book.isSystemDefault && !book.governance.locked && canEdit()) {
+        <a class="edit-btn" [routerLink]="['/playbooks', book.playbookKey, 'edit']">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+          Edit
+        </a>
+      }
+      @if (canDelete()) {
+        <button
+          type="button"
+          class="delete-top-btn"
+          (click)="openDeleteDialog()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M3 6h18"/>
+            <path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+            <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+            <path d="M10 11v6M14 11v6"/>
+          </svg>
+          Delete
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-copy">
+      <div class="header-meta">
+        <span class="label-editorial">{{ book.content.type }}</span>
+        <span class="version">v{{ book.governance.version }}</span>
+      </div>
+      <h1 class="page-title">{{ book.name }}</h1>
+      @if (book.headline) {
+        <p class="headline">{{ book.headline }}</p>
+      }
+      <p class="manifesto">{{ book.manifesto }}</p>
+    </div>
+    <aside class="playbook-health-index" aria-label="Playbook Health Index">
+      <div class="playbook-health-head">
+        <span class="playbook-health-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19.1 14.2c1.55-1.5 2.9-3.05 2.9-5.25A5.05 5.05 0 0 0 16.95 3.9c-1.62 0-3.16.75-4.15 1.92A5.42 5.42 0 0 0 8.65 3.9 5.05 5.05 0 0 0 3.6 8.95c0 2.2 1.35 3.75 2.9 5.25l6.3 6.05 6.3-6.05Z"></path>
+          </svg>
+        </span>
+        <div class="playbook-health-copy">
+          <span class="playbook-health-eyebrow">Playbook Health Index</span>
+          <span class="playbook-health-summary">Profile completeness</span>
+        </div>
+      </div>
+      <div class="playbook-health-visual" aria-label="Playbook health score">
+        <span class="playbook-health-dot-field playbook-health-dot-field--left" aria-hidden="true"></span>
+        <div class="playbook-health-ring" aria-hidden="true">
+          <svg class="playbook-health-ring-svg" viewBox="0 0 180 180">
+            <circle class="playbook-health-ring-track" cx="90" cy="90" [attr.r]="playbookHealthRingRadius"></circle>
+            <circle
+              class="playbook-health-ring-progress"
+              cx="90"
+              cy="90"
+              [attr.r]="playbookHealthRingRadius"
+              [attr.stroke-dasharray]="playbookHealthRingCircumference"
+              [attr.stroke-dashoffset]="playbookHealthRingOffset()"
+            ></circle>
+          </svg>
+          <span class="playbook-health-ring-copy">
+            <span class="playbook-health-value">{{ playbookHealthScore() }}</span>
+            <span class="playbook-health-label">{{ playbookHealthLabel() }}</span>
+          </span>
+        </div>
+        <span class="playbook-health-dot-field playbook-health-dot-field--right" aria-hidden="true"></span>
+      </div>
+      <div class="playbook-health-status-pill" aria-label="Playbook health summary">
+        <span class="playbook-health-status-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.5 19 5.7v5.2c0 4.4-2.8 8.5-7 10.6-4.2-2.1-7-6.2-7-10.6V5.7l7-3.2Z"></path>
+            <path d="m9.2 12.2 1.8 1.8 4.2-4.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <span>
+          {{ playbookHealthScore() >= 100 ? 'Great job! This playbook profile is complete.' : 'Keep going! Complete the missing playbook sections.' }}
+        </span>
+      </div>
+    </aside>
+  </header>
+
+  <!-- Content Meta -->
+  <section class="section">
+    <div class="meta-grid">
+      <div class="meta-item">
+        <span class="meta-icon meta-icon--surface" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z"/>
+            <path d="m3.5 12 8.5 4.5 8.5-4.5"/>
+            <path d="m3.5 16.5 8.5 4.5 8.5-4.5"/>
+          </svg>
+        </span>
+        <span class="meta-copy">
+          <span class="meta-label">Surface</span>
+          <span class="meta-value">{{ book.content.surface }}</span>
+        </span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-icon meta-icon--audience" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/>
+            <circle cx="10" cy="7" r="3.5"/>
+            <path d="M20 20v-1.25a3 3 0 0 0-2.25-2.9"/>
+            <path d="M16.5 4.35a3 3 0 0 1 0 5.8"/>
+          </svg>
+        </span>
+        <span class="meta-copy">
+          <span class="meta-label">Audience</span>
+          <span class="meta-value">{{ book.content.audience }}</span>
+        </span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-icon meta-icon--translation" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M2 5h12"/>
+            <path d="M7 2h1"/>
+            <path d="m5 8 5 5"/>
+            <path d="m4 14 6-6 2-3"/>
+            <path d="m22 22-5-10-5 10"/>
+            <path d="M14 18h6"/>
+          </svg>
+        </span>
+        <span class="meta-copy">
+          <span class="meta-label">Translation</span>
+          <span class="meta-value">{{ getTranslationModeLabel(book.translationIntent.mode) }}</span>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <nav class="detail-section-tabs" role="tablist" aria-label="Playbook detail sections">
+    <div class="tab-group">
+      @for (tab of detailTabs; track tab.id) {
+        <button
+          type="button"
+          class="detail-tab-btn"
+          role="tab"
+          [attr.id]="'tab-' + tab.id"
+          [class.active]="activeDetailTab() === tab.id"
+          [attr.aria-selected]="activeDetailTab() === tab.id"
+          [attr.aria-controls]="tab.id"
+          (click)="selectDetailTab(tab.id)">
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+  </nav>
+
+  <!-- Voice DNA -->
+  <section
+    id="detail-voice-tone"
+    class="section detail-tab-panel"
+    role="tabpanel"
+    aria-labelledby="tab-detail-voice-tone"
+    [hidden]="activeDetailTab() !== 'detail-voice-tone'">
+    <h2 class="section-title" data-section-number="02">Voice & Tone</h2>
+
+    <!-- Voice Statement -->
+    @if (book.tone.voiceStatement) {
+      <div class="card-premium voice-statement-card">
+        <h4 class="voice-label">Your Voice</h4>
+        <p class="voice-text">{{ book.tone.voiceStatement }}</p>
+      </div>
+    }
+
+    <!-- Voice Characteristics -->
+    @if (book.tone.voiceCharacteristics && book.tone.voiceCharacteristics.length > 0) {
+      <div class="voice-chars-display">
+        @for (char of book.tone.voiceCharacteristics; track char.statement) {
+          <div class="voice-char-item">
+            <span class="voice-char-marker">WE SOUND</span>
+            <span>{{ char.statement }}</span>
+          </div>
+        }
+      </div>
+    }
+    <!-- Legacy Do's & Don'ts (backward compat) -->
+    @if ((!book.tone.voiceCharacteristics || book.tone.voiceCharacteristics.length === 0)
+         && book.tone.voiceDosAndDonts && book.tone.voiceDosAndDonts.length > 0) {
+      <div class="voice-chars-display">
+        @for (pair of book.tone.voiceDosAndDonts; track pair.do) {
+          <div class="voice-char-item">
+            <span class="voice-char-marker">WE SOUND</span>
+            <span>{{ pair.do }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="pillars-row">
+      @for (pillar of book.tone.pillars; track pillar.name; let i = $index) {
+        <div class="card-premium pillar-card">
+          <span class="pillar-num">{{ (i + 1).toString().padStart(2, '0') }}</span>
+          <h3 class="pillar-name">{{ pillar.name }}</h3>
+          @if (pillar.intensity) {
+            <span class="intensity-badge" [class]="'intensity-' + pillar.intensity">{{ pillar.intensity }}</span>
+          }
+          <p class="pillar-desc">{{ pillar.description }}</p>
+          @if (pillar.examplePhrases && pillar.examplePhrases.length > 0) {
+            <div class="pillar-phrases">
+              @for (phrase of pillar.examplePhrases; track phrase) {
+                <span class="phrase-chip">"{{ phrase }}"</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Translation Examples (Before/After) -->
+  <section
+    id="detail-translation-examples"
+    class="section detail-tab-panel"
+    role="tabpanel"
+    aria-labelledby="tab-detail-translation-examples"
+    [hidden]="activeDetailTab() !== 'detail-translation-examples'">
+    <h2 class="section-title" data-section-number="03">Translation Examples</h2>
+    @if (book.examples.length > 0) {
+      @for (exCat of book.examples; track exCat.category) {
+        <div class="card-premium example-category">
+          <h4 class="example-category-title">{{ exCat.category }}</h4>
+          @for (ex of exCat.examples; track $index) {
+            <div class="before-after-row">
+              <div class="ba-source">
+                <span class="ba-label">Original</span>
+                <span class="ba-text">"{{ ex.source }}"</span>
+              </div>
+              @if (ex.translated) {
+                <div class="ba-arrow">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </div>
+                <div class="ba-target">
+                  <span class="ba-label">Translation</span>
+                  <span class="ba-text">"{{ ex.translated }}"</span>
+                </div>
+              }
+              @if (ex.note) {
+                <span class="ba-note">{{ ex.note }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    } @else {
+      <p class="empty">No translation examples defined</p>
+    }
+  </section>
+
+  <!-- Vocabulary -->
+  <section
+    id="detail-words-terms"
+    class="section detail-tab-panel"
+    role="tabpanel"
+    aria-labelledby="tab-detail-words-terms"
+    [hidden]="activeDetailTab() !== 'detail-words-terms'">
+    <h2 class="section-title" data-section-number="04">Words & Terms</h2>
+    <div class="constraints-row">
+      <div class="card-premium constraint-card">
+        <h4 class="constraint-title">Keep in Original Language</h4>
+        <div class="chips">
+          @for (term of book.vocabulary.doNotTranslate; track term) {
+            <span class="chip chip-amber">{{ term }}</span>
+          }
+          @if (book.vocabulary.doNotTranslate.length === 0) {
+            <p class="empty">None defined</p>
+          }
+        </div>
+      </div>
+      @if (book.vocabulary.alwaysPreserve.length > 0) {
+        <div class="card-premium constraint-card">
+          <h4 class="constraint-title">Always Preserve</h4>
+          <div class="chips">
+            @for (term of book.vocabulary.alwaysPreserve; track term) {
+              <span class="chip chip-blue">{{ term }}</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Preferred Terminology -->
+    @if (book.vocabulary.preferredTerminology && book.vocabulary.preferredTerminology.length > 0) {
+      <div class="card-premium terminology-card">
+        <h4 class="constraint-title">Preferred Terminology</h4>
+        <div class="terminology-table">
+          <div class="term-header-row">
+            <span class="term-col-header">Source</span>
+            <span class="term-col-header">Preferred</span>
+            <span class="term-col-header">Context</span>
+          </div>
+          @for (entry of book.vocabulary.preferredTerminology; track entry.source) {
+            <div class="term-row">
+              <span class="term-source">{{ entry.source }}</span>
+              <span class="term-preferred">{{ entry.preferred }}</span>
+              <span class="term-context">{{ entry.context || '—' }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Forbidden Terms -->
+    @if (book.vocabulary.forbiddenTerms.length > 0) {
+      <div class="card-premium forbidden-card">
+        <h4 class="constraint-title forbidden">Words to Avoid</h4>
+        @for (f of book.vocabulary.forbiddenTerms; track f.term) {
+          <div class="forbidden-row">
+            @if (f.category) {
+              <span class="forbidden-category">{{ f.category }}</span>
+            }
+            <strong>{{ f.term }}</strong> — {{ f.reason }}
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Recommended Phrases / Lexicon -->
+    @if (book.vocabulary.recommendedPhrases && book.vocabulary.recommendedPhrases.length > 0) {
+      <div class="card-premium recommended-card">
+        <h4 class="constraint-title recommended">Words to Use</h4>
+        <div class="recommended-grid">
+          @for (group of book.vocabulary.recommendedPhrases; track group.category) {
+            <div class="recommended-group">
+              <div class="recommended-group-header">
+                <span class="recommended-group-name">{{ group.category }}</span>
+                @if (group.language) {
+                  <span class="recommended-lang-badge">{{ group.language }}</span>
+                }
+              </div>
+              <div class="recommended-terms">
+                @for (term of group.terms; track term) {
+                  <span class="recommended-chip">{{ term }}</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Pronoun Policies -->
+    @if (book.vocabulary.pronounPolicies && book.vocabulary.pronounPolicies.length > 0) {
+      <div class="card-premium pronoun-card">
+        <h4 class="constraint-title">How to Address Your Audience</h4>
+        <div class="pronoun-grid">
+          @for (policy of book.vocabulary.pronounPolicies; track policy.language) {
+            <div class="pronoun-item">
+              <span class="pronoun-lang">{{ policy.language | uppercase }}</span>
+              <div class="pronoun-details">
+                <span class="pronoun-tag">{{ policy.formality }}</span>
+                <span class="pronoun-tag">{{ policy.genderApproach }}</span>
+              </div>
+              @if (policy.notes) {
+                <span class="pronoun-notes">{{ policy.notes }}</span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Communication Rules -->
+  <section
+    id="detail-writing-guides"
+    class="section detail-tab-panel"
+    role="tabpanel"
+    aria-labelledby="tab-detail-writing-guides"
+    [hidden]="activeDetailTab() !== 'detail-writing-guides'">
+    <h2 class="section-title" data-section-number="05">Writing Guides</h2>
+    <div class="card-premium">
+      @for (rule of book.rules; track rule.category) {
+        <div class="rule-row">
+          <span class="rule-type">{{ rule.category }}</span>
+          <span class="rule-text">{{ rule.guideline }}</span>
+          <span class="rule-priority" [class]="'priority-' + rule.priority">{{ rule.priority }}</span>
+        </div>
+      }
+      @if (book.rules.length === 0) {
+        <p class="empty">No writing guides defined</p>
+      }
+    </div>
+  </section>
+
+  <!-- References -->
+  <section
+    id="detail-references"
+    class="section detail-tab-panel"
+    role="tabpanel"
+    aria-labelledby="tab-detail-references"
+    [hidden]="activeDetailTab() !== 'detail-references'">
+    <h2 class="section-title" data-section-number="06">References</h2>
+    @if (book.references.sourceLanguage || book.references.targetLanguage) {
+      <div class="knowledge-row">
+        @if (book.references.sourceLanguage) {
+          <div class="card-premium">
+            <h4 class="knowledge-title">{{ book.references.sourceLanguage }} <span class="badge-muted">Source</span></h4>
+            @if (book.references.sourceDocs.length) {
+              @for (doc of book.references.sourceDocs; track doc) {
+                <div class="resource-item">{{ doc }}</div>
+              }
+            } @else {
+              <p class="empty">No documents</p>
+            }
+          </div>
+        }
+        @if (book.references.targetLanguage) {
+          <div class="card-premium">
+            <h4 class="knowledge-title">{{ book.references.targetLanguage }} <span class="badge-muted">Target</span></h4>
+            @if (book.references.targetDocs.length) {
+              @for (doc of book.references.targetDocs; track doc) {
+                <div class="resource-item">{{ doc }}</div>
+              }
+            } @else {
+              <p class="empty">No documents</p>
+            }
+          </div>
+        }
+      </div>
+    } @else if (book.references.packs.length > 0) {
+      <div class="knowledge-row">
+        <div class="card-premium">
+          <h4 class="knowledge-title">Reference Documents</h4>
+          @for (pack of book.references.packs; track pack) {
+            <div class="resource-item">{{ pack }}</div>
+          }
+        </div>
+      </div>
+    } @else {
+      <p class="empty">No reference documents</p>
+    }
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <span>v{{ book.governance.version }}</span>
+    <span class="dot">·</span>
+    <span>{{ formatDate(book.governance.createdAt) }}</span>
+    <span class="dot">·</span>
+    <span class="note">{{ book.governance.changeNote }}</span>
+  </footer>
+
+  <!-- Version History Drawer -->
+  <app-playbook-version-history
+    [playbookKey]="book.playbookKey"
+    [currentPlaybook]="book"
+    [isOpen]="showVersionHistory()"
+    (close)="showVersionHistory.set(false)"
+    (restored)="onPlaybookRestored($event)"
+  />
+
+  @if (canDelete() && showDeleteConfirm()) {
+    <div class="playbook-modal-backdrop" (click)="closeDeleteDialog()"></div>
+    <section
+      class="playbook-delete-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-dialog-title">
+      <header class="delete-dialog-header">
+        <div class="delete-dialog-heading">
+          <span class="delete-dialog-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 6h18"/>
+              <path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+              <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+              <path d="M10 11v6M14 11v6"/>
+            </svg>
+          </span>
+          <h3 id="delete-dialog-title">Delete this playbook?</h3>
+        </div>
+        <button type="button" class="btn-icon delete-dialog-close" (click)="closeDeleteDialog()" aria-label="Close delete dialog">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </header>
+      <div class="delete-dialog-body">
+        <p class="delete-dialog-warning">Once deleted, this playbook and all its versions cannot be recovered.</p>
+        <p class="danger-zone-desc">Please type <strong>{{ book.name }}</strong> to confirm.</p>
+        <input
+          type="text"
+          class="danger-zone-input"
+          placeholder="Type playbook name to confirm"
+          [ngModel]="deleteConfirmName()"
+          (ngModelChange)="deleteConfirmName.set($event)"
+        />
+        @if (orphanedRecordCount() > 0) {
+          <div class="danger-zone-orphan-warning">
+            <p>
+              <strong>Warning:</strong> {{ orphanedRecordCount() }} record(s) still reference this playbook.
+              They will lose their quality tier badges and playbook context.
+            </p>
+            <label class="danger-zone-force-label">
+              <input
+                type="checkbox"
+                [ngModel]="forceDeleteConfirmed()"
+                (ngModelChange)="forceDeleteConfirmed.set($event)"
+              />
+              I understand — delete anyway
+            </label>
+          </div>
+        }
+      </div>
+      <footer class="delete-dialog-footer">
+        <button type="button" class="btn-secondary" (click)="closeDeleteDialog()" [disabled]="deleting()">Cancel</button>
+        <button
+          class="btn-danger"
+          [disabled]="deleteConfirmName().toLowerCase() !== book.name.toLowerCase() || !deleteConfirmName() || deleting() || (orphanedRecordCount() > 0 && !forceDeleteConfirmed())"
+          (click)="confirmDelete()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 6h18"/>
+            <path d="M8 6V4h8v2"/>
+            <path d="M19 6l-1 14H6L5 6"/>
+          </svg>
+          @if (deleting()) {
+            <span>Deleting...</span>
+          } @else if (orphanedRecordCount() > 0) {
+            <span>Force Delete Playbook</span>
+          } @else {
+            <span>Delete Playbook</span>
+          }
+        </button>
+      </footer>
+    </section>
+  }
+
+</div>
+} @else {
+  <div class="page">
+    <div class="top-bar">
+      <a routerLink="/playbooks" class="back-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 19l-7-7 7-7"/></svg>
+        Back
+      </a>
+    </div>
+    <div class="not-found">
+      <h2 class="not-found-title">Playbook Not Found</h2>
+      <p class="not-found-text">This playbook may have been deleted or you don't have access.</p>
+      <a routerLink="/playbooks" class="not-found-link">Back to Library</a>
+    </div>
+  </div>
+}

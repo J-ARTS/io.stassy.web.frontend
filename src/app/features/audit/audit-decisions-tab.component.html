@@ -1,0 +1,221 @@
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+            <!-- Search Box -->
+            <div class="search-box">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                </svg>
+                <input
+                    type="text"
+                    class="search-input"
+                    placeholder="Search memories..."
+                    [ngModel]="searchQuery()"
+                    (ngModelChange)="onSearchChange($event)"
+                />
+                @if (searchQuery()) {
+                    <button class="search-clear" (click)="clearSearch()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 6L6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                }
+            </div>
+
+            <div class="filter-dropdowns">
+                <!-- Type Filter -->
+                <div class="filter-dropdown" [class.open]="showTypeDropdown()">
+                    <button class="filter-dropdown-trigger" (click)="toggleTypeDropdown(); $event.stopPropagation()">
+                        <span class="filter-label">
+                            @if (filters().type) {
+                                {{ getEventLabel(filters().type!) }}
+                            } @else {
+                                All Changes
+                            }
+                        </span>
+                        <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </button>
+                    @if (showTypeDropdown()) {
+                        <div class="filter-dropdown-menu" (click)="$event.stopPropagation()">
+                            <button class="filter-option" [class.active]="!filters().type" (click)="selectType('')">
+                                All Changes
+                                @if (!filters().type) {
+                                    <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                }
+                            </button>
+                            @for (type of eventTypes; track type) {
+                                <button class="filter-option" [class.active]="filters().type === type" (click)="selectType(type)">
+                                    {{ getEventLabel(type) }}
+                                    @if (filters().type === type) {
+                                        <svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                                    }
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Info -->
+        <div class="results-info">
+            <span>{{ paginatedData().total }} decision{{ paginatedData().total !== 1 ? 's' : '' }}</span>
+            @if (paginatedData().totalPages > 1) {
+                <span class="page-info">Page {{ currentPage() }} of {{ paginatedData().totalPages }}</span>
+            }
+        </div>
+
+        <!-- Events List -->
+        @if (paginatedData().items.length === 0) {
+            <div class="empty-state">
+                <div class="empty-illustration">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 16v-4M12 8h.01"/>
+                    </svg>
+                </div>
+                <h2 class="empty-headline">Memory decisions will appear here</h2>
+                <p class="empty-description">
+                    This log tracks changes to your translation memory — when memories
+                    are created, edited, or their scope is adjusted.
+                </p>
+            </div>
+        } @else {
+            <div class="decisions-list">
+                @for (event of paginatedData().items; track event.id) {
+                    <article class="decision-card" [class.expanded]="expandedEvent() === event.id">
+                        <header class="decision-header" (click)="toggleExpand(event.id)">
+                            <div class="decision-icon" [attr.data-type]="event.type">
+                                @switch (event.type) {
+                                    @case ('CREATED') {
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M12 4v16m8-8H4"/>
+                                        </svg>
+                                    }
+                                    @case ('UPDATED') {
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                                            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                        </svg>
+                                    }
+                                    @case ('SCOPE_CHANGED') {
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10"/>
+                                            <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+                                        </svg>
+                                    }
+                                    @case ('DISABLED') {
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polyline points="3,6 5,6 21,6"/>
+                                            <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                                        </svg>
+                                    }
+                                }
+                            </div>
+
+                            <div class="decision-content">
+                                <h3 class="decision-headline">{{ getDescription(event).headline }}</h3>
+                                <p class="decision-meta">
+                                    <span class="actor">{{ event.actorName || 'Unknown' }}</span>
+                                    <span class="separator">·</span>
+                                    <time>{{ formatRelativeTime(event.occurredAt) }}</time>
+                                </p>
+                            </div>
+
+                            <button class="expand-toggle" [attr.aria-expanded]="expandedEvent() === event.id">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                     [style.transform]="expandedEvent() === event.id ? 'rotate(180deg)' : 'rotate(0)'">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </button>
+                        </header>
+
+                        @if (expandedEvent() === event.id) {
+                            <div class="decision-details">
+                                <p class="narrative">{{ getDescription(event).narrative }}</p>
+
+                                @if (getDescription(event).details?.length) {
+                                    <ul class="change-list">
+                                        @for (detail of getDescription(event).details; track detail) {
+                                            <li>{{ detail }}</li>
+                                        }
+                                    </ul>
+                                }
+
+                                <!-- Memory preview -->
+                                @if (getSourceText(event) || getTargetText(event)) {
+                                    <div class="memory-preview">
+                                        @if (getSourceText(event)) {
+                                            <div class="memory-source">
+                                                @if (getSourceLang(event) && getTargetLang(event)) {
+                                                    <span class="lang-label">{{ formatLanguageName(getSourceLang(event)) }}</span>
+                                                }
+                                                {{ getSourceText(event) }}
+                                            </div>
+                                        }
+                                        @if (getTargetText(event)) {
+                                            <div class="memory-target">
+                                                @if (getSourceLang(event) && getTargetLang(event)) {
+                                                    <span class="lang-label">{{ formatLanguageName(getTargetLang(event)) }}</span>
+                                                }
+                                                {{ getTargetText(event) }}
+                                            </div>
+                                        }
+                                    </div>
+                                }
+
+                                <!-- Reason/Context - Key differentiator -->
+                                @if (getReason(event)) {
+                                    <div class="decision-reason">
+                                        <span class="reason-label">Reason</span>
+                                        <p class="reason-text">{{ getReason(event) }}</p>
+                                    </div>
+                                }
+
+                                <!-- Timestamp detail -->
+                                <div class="timestamp-detail">
+                                    {{ formatFullDate(event.occurredAt) }}
+                                </div>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+
+            <!-- Pagination -->
+            @if (paginatedData().totalPages > 1) {
+                <div class="pagination">
+                    <button
+                        class="page-btn"
+                        [disabled]="currentPage() === 1"
+                        (click)="goToPage(currentPage() - 1)"
+                    >
+                        ← Previous
+                    </button>
+                    <div class="page-numbers">
+                        @for (page of visiblePages(); track page) {
+                            @if (page === -1) {
+                                <span class="page-ellipsis">...</span>
+                            } @else {
+                                <button
+                                    class="page-num"
+                                    [class.active]="page === currentPage()"
+                                    (click)="goToPage(page)"
+                                >
+                                    {{ page }}
+                                </button>
+                            }
+                        }
+                    </div>
+                    <button
+                        class="page-btn"
+                        [disabled]="currentPage() === paginatedData().totalPages"
+                        (click)="goToPage(currentPage() + 1)"
+                    >
+                        Next →
+                    </button>
+                </div>
+            }
+        }

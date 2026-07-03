@@ -1,0 +1,110 @@
+<aside class="context-panel" [class.open]="isOpen()">
+  <!-- Header -->
+  <div class="context-header">
+    <div class="context-header-text">
+      <span class="context-target-text">{{ record().targetText }}</span>
+      <div class="context-badges">
+        <span class="context-lang-badge">{{ record().sourceLang }}→{{ record().targetLang }}</span>
+        <span class="context-granularity-badge">{{ granularityLabels[record().granularity] }}</span>
+        @if (record().isNegative) {
+          <span class="context-negative-badge">Forbidden</span>
+        }
+      </div>
+    </div>
+    <button class="context-close-btn" (click)="onClose()" title="Close panel">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <!-- Context / Reason -->
+  @if (record().reason) {
+    <section class="context-section">
+      <h4 class="context-section-title">Context</h4>
+      <p class="context-reason">{{ record().reason }}</p>
+    </section>
+  }
+
+  <!-- Synonyms -->
+  @if (record().synonyms.length) {
+    <section class="context-section">
+      <h4 class="context-section-title">Synonyms</h4>
+      <ul class="context-synonym-list">
+        @for (syn of record().synonyms; track syn.text) {
+          <li class="context-synonym-item">
+            <span class="synonym-text">{{ syn.text }}</span>
+            @if (syn.context) {
+              <span class="synonym-context">({{ syn.context }})</span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <!-- Usage -->
+  <section class="context-section">
+    <h4 class="context-section-title">Usage</h4>
+    <div class="context-usage">
+      <span class="usage-count">{{ record().usageCount }}× used</span>
+      <span class="usage-dot">&middot;</span>
+      <span class="usage-time">{{ relativeTime() }}</span>
+    </div>
+  </section>
+
+  <!-- Health -->
+  <section class="context-section">
+    <h4 class="context-section-title">Health</h4>
+    <div class="context-health">
+      <span class="health-dot" [attr.data-tier]="record().healthTier || 'unclassified'"></span>
+      <span class="health-label" [attr.data-tier]="record().healthTier || 'unclassified'">
+        {{ (record().healthTier || 'unclassified') | titlecase }}
+      </span>
+    </div>
+  </section>
+
+  <!-- Scope -->
+  <section class="context-section">
+    <h4 class="context-section-title">Scope</h4>
+    <span class="context-scope-badge">{{ scopeLabels[record().scope] }}</span>
+    @if (record().playbookKeys.length) {
+      <div class="context-playbook-list">
+        @for (key of record().playbookKeys; track key) {
+          <span class="context-playbook-tag">{{ key }}</span>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Pivots -->
+  <section class="context-section">
+    <h4 class="context-section-title">Pivots</h4>
+    @if (pivotLoadFailed()) {
+      <p class="context-pivot-error">Could not load pivot chains.</p>
+    } @else if (directPairs().length > 0 || pivotPairs().length > 0) {
+      <div class="context-pivot-list">
+        @for (chain of directPairs(); track chain.sourceLang + chain.targetLang) {
+          <div class="pivot-row pivot-direct">
+            <span class="pivot-langs">{{ chain.sourceLang }}→{{ chain.targetLang }}</span>
+            <span class="pivot-status pivot-direct-icon" title="Direct translation">&#10003;</span>
+          </div>
+        }
+        @for (chain of pivotPairs(); track chain.sourceLang + chain.targetLang) {
+          <div class="pivot-row pivot-bridged">
+            <span class="pivot-langs">{{ chain.sourceLang }}→{{ chain.targetLang }}</span>
+            <span class="pivot-status pivot-bridge-label" [title]="'Via ' + chain.pivotLang">via {{ chain.pivotLang }}</span>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="context-pivot-none">No pivot chains available.</p>
+    }
+  </section>
+
+  <!-- Footer -->
+  <div class="context-footer">
+    <button class="btn-secondary context-edit-btn" (click)="onEdit()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Edit Record
+    </button>
+  </div>
+</aside>

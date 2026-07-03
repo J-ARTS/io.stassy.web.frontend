@@ -1,0 +1,422 @@
+asyncapi: 2.6.0
+info:
+  title: STASSY Auth Service Events
+  version: 1.0.0
+  description: |
+    AsyncAPI specification for Kafka events produced by the Auth Service.
+
+    ## Topics
+    - `stassy.auth.sessions.v1` - Login/logout/token events
+    - `stassy.auth.users.v1` - User lifecycle events
+
+servers:
+  production:
+    url: kafka.stassy.svc.cluster.local:9092
+    protocol: kafka
+    description: Production Kafka cluster
+  staging:
+    url: kafka-staging.stassy.svc.cluster.local:9092
+    protocol: kafka
+    description: Staging Kafka cluster
+
+channels:
+  # ==========================================================================
+  # SESSION EVENTS
+  # ==========================================================================
+  stassy.auth.sessions.v1:
+    description: Session lifecycle events for security monitoring and analytics
+    publish:
+      operationId: publishSessionEvent
+      summary: Publish session lifecycle events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/UserLoggedIn'
+          - $ref: '#/components/messages/UserLoggedOut'
+          - $ref: '#/components/messages/TokenRefreshed'
+          - $ref: '#/components/messages/SessionExpired'
+          - $ref: '#/components/messages/LoginFailed'
+    bindings:
+      kafka:
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          retention.ms: 604800000  # 7 days
+          cleanup.policy: delete
+
+  # ==========================================================================
+  # USER EVENTS
+  # ==========================================================================
+  stassy.auth.users.v1:
+    description: User lifecycle events for cross-service synchronization
+    publish:
+      operationId: publishUserEvent
+      summary: Publish user lifecycle events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/UserCreated'
+          - $ref: '#/components/messages/UserUpdated'
+          - $ref: '#/components/messages/UserDisabled'
+    bindings:
+      kafka:
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          retention.ms: 2592000000  # 30 days
+          cleanup.policy: delete
+
+components:
+  # ==========================================================================
+  # MESSAGES
+  # ==========================================================================
+  messages:
+    # ------------------------------------------------------------------------
+    # Session Messages
+    # ------------------------------------------------------------------------
+    UserLoggedIn:
+      name: UserLoggedIn
+      title: User Logged In
+      summary: A user has successfully logged in
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/UserLoggedInEvent'
+      examples:
+        - name: Successful login
+          payload:
+            eventId: "evt_01HQGXK5V7Y8Z9ABC123"
+            eventType: "UserLoggedIn"
+            eventVersion: "1.0"
+            timestamp: "2024-01-15T10:30:00.000Z"
+            source: "auth-service"
+            data:
+              userId: "usr_abc123"
+              email: "john@example.com"
+              sessionId: "sess_xyz789"
+              ipAddress: "192.168.1.100"
+              userAgent: "Mozilla/5.0..."
+              loginMethod: "password"
+            metadata:
+              userId: "usr_abc123"
+
+    UserLoggedOut:
+      name: UserLoggedOut
+      title: User Logged Out
+      summary: A user has logged out
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/UserLoggedOutEvent'
+
+    TokenRefreshed:
+      name: TokenRefreshed
+      title: Token Refreshed
+      summary: A user's access token was refreshed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TokenRefreshedEvent'
+
+    SessionExpired:
+      name: SessionExpired
+      title: Session Expired
+      summary: A user's session has expired due to inactivity
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/SessionExpiredEvent'
+
+    LoginFailed:
+      name: LoginFailed
+      title: Login Failed
+      summary: A login attempt failed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/LoginFailedEvent'
+
+    # ------------------------------------------------------------------------
+    # User Messages
+    # ------------------------------------------------------------------------
+    UserCreated:
+      name: UserCreated
+      title: User Created
+      summary: A new user account was created
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/UserCreatedEvent'
+
+    UserUpdated:
+      name: UserUpdated
+      title: User Updated
+      summary: A user's profile was updated
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/UserUpdatedEvent'
+
+    UserDisabled:
+      name: UserDisabled
+      title: User Disabled
+      summary: A user account was disabled
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/UserDisabledEvent'
+
+  # ==========================================================================
+  # SCHEMAS
+  # ==========================================================================
+  schemas:
+    # ------------------------------------------------------------------------
+    # Event Envelope
+    # ------------------------------------------------------------------------
+    EventEnvelope:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - data
+      properties:
+        eventId:
+          type: string
+          description: Unique event identifier (ULID)
+        eventType:
+          type: string
+          description: Event type name
+        eventVersion:
+          type: string
+          description: Schema version
+        timestamp:
+          type: string
+          format: date-time
+          description: Event timestamp (ISO 8601)
+        source:
+          type: string
+          description: Producing service name
+          example: "auth-service"
+        correlationId:
+          type: string
+          description: Request ID that triggered this event
+        metadata:
+          $ref: '#/components/schemas/EventMetadata'
+
+    EventMetadata:
+      type: object
+      properties:
+        userId:
+          type: string
+        traceId:
+          type: string
+
+    # ------------------------------------------------------------------------
+    # Session Event Payloads
+    # ------------------------------------------------------------------------
+    UserLoggedInEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - userId
+                - email
+                - sessionId
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                email:
+                  type: string
+                  format: email
+                sessionId:
+                  type: string
+                  description: Unique session identifier
+                ipAddress:
+                  type: string
+                  description: Client IP address
+                userAgent:
+                  type: string
+                  description: Client user agent
+                loginMethod:
+                  type: string
+                  enum: [password, oauth_google, oauth_microsoft, sso]
+                  description: Authentication method used
+                mfaUsed:
+                  type: boolean
+                  description: Whether MFA was used
+
+    UserLoggedOutEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - userId
+                - sessionId
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                sessionId:
+                  type: string
+                logoutReason:
+                  type: string
+                  enum: [user_initiated, token_expired, forced, session_replaced]
+
+    TokenRefreshedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - userId
+                - sessionId
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                sessionId:
+                  type: string
+                tokenRotated:
+                  type: boolean
+                  description: Whether refresh token was also rotated
+
+    SessionExpiredEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - userId
+                - sessionId
+                - expiredAt
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                sessionId:
+                  type: string
+                expiredAt:
+                  type: string
+                  format: date-time
+                lastActivityAt:
+                  type: string
+                  format: date-time
+
+    LoginFailedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - email
+                - reason
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Email used in login attempt
+                userId:
+                  type: string
+                  format: uuid
+                  description: User ID if email exists
+                reason:
+                  type: string
+                  enum: [invalid_credentials, account_locked, account_disabled, mfa_failed]
+                ipAddress:
+                  type: string
+                userAgent:
+                  type: string
+                failedAttempts:
+                  type: integer
+                  description: Number of failed attempts for this account
+
+    # ------------------------------------------------------------------------
+    # User Event Payloads
+    # ------------------------------------------------------------------------
+    UserCreatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - userId
+                - email
+                - name
+                - creationMethod
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                email:
+                  type: string
+                  format: email
+                name:
+                  type: string
+                creationMethod:
+                  type: string
+                  enum: [registration, oauth_google, oauth_microsoft, invitation]
+                invitationToken:
+                  type: string
+                  description: Invitation token if created via invitation
+
+    UserUpdatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - userId
+                - changes
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                changes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      field:
+                        type: string
+                        enum: [name, email, avatarUrl]
+                      oldValue:
+                        type: string
+                        nullable: true
+                      newValue:
+                        type: string
+                        nullable: true
+
+    UserDisabledEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - userId
+                - reason
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                email:
+                  type: string
+                  format: email
+                reason:
+                  type: string
+                  enum: [admin_action, security_violation, account_deletion_request]
+                disabledByUserId:
+                  type: string
+                  format: uuid
+                  description: Admin who disabled the account (if applicable)

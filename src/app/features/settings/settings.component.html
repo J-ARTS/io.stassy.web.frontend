@@ -1,0 +1,472 @@
+    <div class="settings-page animate-fade-in">
+      <!-- Header -->
+      <header class="settings-header">
+        <a class="btn-back" routerLink="/workspace">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5m7-7l-7 7 7 7"/>
+          </svg>
+          Back to Workspace
+        </a>
+        <h1 class="settings-title">Workspace Settings</h1>
+      </header>
+
+      <!-- Tab Navigation -->
+      <nav class="settings-tabs" style="display:flex;gap:0;border-bottom:2px solid #E8E0D8;margin-bottom:1.5rem;">
+        <button class="settings-tab" [class.active]="activeTab() === 'general'" (click)="activeTab.set('general')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'general' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'general' ? '#B87333' : 'transparent'">
+          General
+        </button>
+        <button class="settings-tab" [class.active]="activeTab() === 'usage'" (click)="activeTab.set('usage')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'usage' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'usage' ? '#B87333' : 'transparent'">
+          Usage
+        </button>
+        <button class="settings-tab" [class.active]="activeTab() === 'features'" (click)="activeTab.set('features')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'features' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'features' ? '#B87333' : 'transparent'">
+          Features
+        </button>
+        <button class="settings-tab" [class.active]="activeTab() === 'ai-providers'" (click)="activeTab.set('ai-providers')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'ai-providers' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'ai-providers' ? '#B87333' : 'transparent'">
+          AI Providers
+        </button>
+        <button class="settings-tab" [class.active]="activeTab() === 'ai-routing'" (click)="activeTab.set('ai-routing')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'ai-routing' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'ai-routing' ? '#B87333' : 'transparent'">
+          Feature Routing
+        </button>
+        <button class="settings-tab" [class.active]="activeTab() === 'ai-costs'" (click)="activeTab.set('ai-costs')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'ai-costs' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'ai-costs' ? '#B87333' : 'transparent'">
+          AI Costs
+        </button>
+        <button class="settings-tab" [class.active]="activeTab() === 'pnl'" (click)="activeTab.set('pnl')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'pnl' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'pnl' ? '#B87333' : 'transparent'">
+          P&L
+        </button>
+        <button class="settings-tab" [class.active]="activeTab() === 'audit'" (click)="activeTab.set('audit')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'audit' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'audit' ? '#B87333' : 'transparent'">
+          Audit Log
+        </button>
+        <button class="settings-tab" [class.active]="activeTab() === 'ws-settings'" (click)="activeTab.set('ws-settings')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'ws-settings' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'ws-settings' ? '#B87333' : 'transparent'">
+          Config
+        </button>
+        <button class="settings-tab" [class.active]="activeTab() === 'api-keys'" (click)="activeTab.set('api-keys')"
+                style="padding:0.625rem 1.25rem;font-size:0.875rem;font-weight:500;color:#6B5E54;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;"
+                [style.color]="activeTab() === 'api-keys' ? '#B87333' : '#6B5E54'"
+                [style.border-bottom-color]="activeTab() === 'api-keys' ? '#B87333' : 'transparent'">
+          API Keys
+        </button>
+      </nav>
+
+      <!-- AI Admin Tabs -->
+      @if (activeTab() === 'usage') {
+        <app-ai-usage-dashboard />
+      }
+      @if (activeTab() === 'features') {
+        <app-ai-feature-flags />
+      }
+      @if (activeTab() === 'ai-providers') {
+        <app-ai-providers />
+      }
+      @if (activeTab() === 'ai-routing') {
+        <app-ai-feature-routing />
+      }
+      @if (activeTab() === 'ai-costs') {
+        <app-ai-costs />
+      }
+      @if (activeTab() === 'pnl') {
+        <app-ai-workspace-pnl />
+      }
+      @if (activeTab() === 'audit') {
+        <app-ai-audit-log />
+      }
+      @if (activeTab() === 'ws-settings') {
+        <app-ai-workspace-settings />
+      }
+      @if (activeTab() === 'api-keys') {
+        <app-api-keys />
+      }
+
+      @if (activeTab() === 'general') {
+      <!-- General Section -->
+      <section class="settings-section">
+        <div class="section-header">
+          <span class="label-editorial">General</span>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">Workspace Name</label>
+          <div class="setting-input-row">
+            <input
+              type="text"
+              class="setting-input"
+              [value]="workspaceName()"
+              (input)="workspaceName.set($any($event.target).value)"
+              [disabled]="isSaving()"
+            />
+            <button
+              class="btn-save"
+              [class.saving]="isSaving()"
+              [class.saved]="saveSuccess()"
+              [disabled]="workspaceName() === workspace().name || isSaving()"
+              (click)="saveWorkspaceName()"
+            >
+              @if (isSaving()) {
+                <svg class="spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2v4m0 12v4m-7-7H2m20 0h-3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1m0-12.8l-2.1 2.1m-8.6 8.6l-2.1 2.1"/>
+                </svg>
+                Saving...
+              } @else if (saveSuccess()) {
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M5 13l4 4L19 7"/>
+                </svg>
+                Saved
+              } @else {
+                Save
+              }
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Plan & Billing Section -->
+      <section class="settings-section">
+        <div class="section-header">
+          <span class="label-editorial">Plan & Billing</span>
+        </div>
+
+        <div class="plan-card">
+          <div class="plan-info">
+            <div class="plan-name">{{ planName() }}</div>
+            <div class="plan-details">
+              @if (planLimits().words === -1) {
+                <span class="plan-limit">Unlimited words</span>
+              } @else {
+                <span class="plan-limit">{{ formatNumber(planLimits().words) }} words/month</span>
+              }
+              <span class="plan-dot"></span>
+              @if (planLimits().members === -1) {
+                <span class="plan-limit">Unlimited members</span>
+              } @else {
+                <span class="plan-limit">{{ planLimits().members }} members</span>
+              }
+            </div>
+          </div>
+          <button class="btn-upgrade" (click)="upgradePlan()">
+            @if (workspace().plan === 'enterprise') {
+              Manage Plan
+            } @else {
+              Upgrade Plan
+            }
+          </button>
+        </div>
+
+        <div class="usage-summary">
+          <div class="usage-item">
+            <span class="usage-label">Words this month</span>
+            <span class="usage-value">
+              {{ formatNumber(workspace().wordsUsedThisMonth) }}
+              @if (planLimits().words !== -1) {
+                <span class="usage-limit">/ {{ formatNumber(planLimits().words) }}</span>
+              }
+            </span>
+          </div>
+          <div class="usage-item">
+            <span class="usage-label">Records this month</span>
+            <span class="usage-value">
+              {{ formatNumber(workspace().recordsUsedThisMonth) }}
+              @if (workspace().recordLimit !== -1) {
+                <span class="usage-limit">/ {{ formatNumber(workspace().recordLimit) }}</span>
+              }
+            </span>
+          </div>
+          <div class="usage-item">
+            <span class="usage-label">Team members</span>
+            <span class="usage-value">
+              {{ memberCount() }}
+              @if (planLimits().members !== -1) {
+                <span class="usage-limit">/ {{ planLimits().members }}</span>
+              }
+            </span>
+          </div>
+          <div class="usage-item">
+            <span class="usage-label">Billing cycle resets</span>
+            <span class="usage-value">{{ nextBillingDate() }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Team Permissions Section -->
+      <section class="settings-section">
+        <div class="section-header">
+          <span class="label-editorial">Team Permissions</span>
+        </div>
+
+        <div class="permissions-grid">
+          <div class="permission-row header">
+            <span class="permission-label">Permission</span>
+            @for (role of displayRoles; track role) {
+              <span class="permission-role">{{ getRoleDisplay(role) }}</span>
+            }
+          </div>
+
+          @for (perm of permissions; track perm.key) {
+            <div class="permission-row">
+              <span class="permission-label">{{ perm.label }}</span>
+              @for (role of displayRoles; track role) {
+                <span class="permission-check">
+                  @if (perm.roles.includes(role)) {
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M5 13l4 4L19 7"/>
+                    </svg>
+                  } @else {
+                    <span class="no-permission">—</span>
+                  }
+                </span>
+              }
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- API Access Section -->
+      <section class="settings-section">
+        <div class="section-header">
+          <span class="label-editorial">API Access</span>
+          <span class="badge-coming-soon">Coming Soon</span>
+        </div>
+
+        <div class="api-placeholder">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+          </svg>
+          <p>API access will be available in a future update.</p>
+          <p class="api-hint">Integrate Stassy with your existing workflows and tools.</p>
+        </div>
+      </section>
+
+      <!-- Danger Zone -->
+      <section class="settings-section danger-section">
+        <div class="section-header">
+          <span class="label-editorial danger">Danger Zone</span>
+        </div>
+
+        <div class="danger-actions">
+          <div class="danger-item">
+            <div class="danger-info">
+              <div class="danger-title">Transfer Ownership</div>
+              <div class="danger-desc">Transfer this workspace to another team member.</div>
+            </div>
+            <button
+              class="btn-danger-outline"
+              (click)="openTransferDialog()"
+              [disabled]="transferableMembers().length === 0"
+            >
+              Transfer
+            </button>
+          </div>
+
+          <div class="danger-item">
+            <div class="danger-info">
+              <div class="danger-title">Delete Workspace</div>
+              <div class="danger-desc">Permanently delete this workspace and all its data. This cannot be undone.</div>
+            </div>
+            <button class="btn-danger" (click)="openDeleteDialog()">Delete Workspace</button>
+          </div>
+        </div>
+      </section>
+      } <!-- end @if (activeTab() === 'general') -->
+    </div>
+
+    <!-- Transfer Ownership Modal -->
+    @if (showTransferDialog()) {
+      <div class="modal-backdrop" (click)="closeTransferDialog()">
+        <div class="modal-content transfer-modal" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h2 class="modal-title">Transfer Ownership</h2>
+            <button class="modal-close" (click)="closeTransferDialog()" aria-label="Close dialog">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="modal-body">
+            <p class="transfer-intro">
+              Search for the new owner of <strong>"{{ workspace().name }}"</strong>:
+            </p>
+
+            <!-- Search Input -->
+            <div class="transfer-search-container">
+              <svg class="transfer-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="M21 21l-4.35-4.35"/>
+              </svg>
+              <input
+                type="text"
+                class="transfer-search-input"
+                placeholder="Search by name or email..."
+                [value]="transferSearchQuery()"
+                (input)="transferSearchQuery.set($any($event.target).value)"
+              />
+            </div>
+
+            <!-- Selected Member Display -->
+            @if (selectedTransferMember()) {
+              <div class="selected-transfer-member">
+                <div class="member-avatar-sm" [style.background]="'linear-gradient(135deg, var(--copper-dark), var(--copper))'">
+                  {{ selectedTransferMember()!.initials }}
+                </div>
+                <div class="transfer-member-info">
+                  <span class="transfer-member-name">{{ selectedTransferMember()!.name }}</span>
+                  <span class="transfer-member-email">{{ selectedTransferMember()!.email }}</span>
+                </div>
+                <button class="clear-selection-btn" (click)="selectedTransferMember.set(null)" aria-label="Clear selection">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+            }
+
+            <!-- Search Results -->
+            @if (transferSearchQuery() && !selectedTransferMember()) {
+              <div class="transfer-member-list">
+                @for (member of filteredTransferMembers(); track member.id) {
+                  <button
+                    class="transfer-member-option"
+                    (click)="selectedTransferMember.set(member)"
+                  >
+                    <div class="member-avatar-sm" [style.background]="'linear-gradient(135deg, var(--copper-dark), var(--copper))'">
+                      {{ member.initials }}
+                    </div>
+                    <div class="transfer-member-info">
+                      <span class="transfer-member-name">{{ member.name }}</span>
+                      <span class="transfer-member-email">{{ member.email }}</span>
+                    </div>
+                    <span class="transfer-member-role">{{ getRoleDisplay(member.role) }}</span>
+                  </button>
+                }
+                @if (filteredTransferMembers().length === 0) {
+                  <div class="no-results-message">No members found matching "{{ transferSearchQuery() }}"</div>
+                }
+              </div>
+            }
+
+            <!-- Hint when no search -->
+            @if (!transferSearchQuery() && !selectedTransferMember()) {
+              <div class="transfer-hint">
+                <p>Start typing to search from {{ transferableMembers().length }} eligible members.</p>
+              </div>
+            }
+
+            <div class="transfer-warning">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+              </svg>
+              <span>You will become a Member after transfer.</span>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn-cancel" (click)="closeTransferDialog()">Cancel</button>
+            <button
+              class="btn-danger-confirm"
+              [disabled]="!selectedTransferMember() || isTransferring()"
+              (click)="transferOwnership()"
+            >
+              @if (isTransferring()) {
+                <svg class="spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2v4m0 12v4m-7-7H2m20 0h-3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1m0-12.8l-2.1 2.1m-8.6 8.6l-2.1 2.1"/>
+                </svg>
+                Transferring...
+              } @else {
+                Transfer Ownership
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Delete Workspace Modal -->
+    @if (showDeleteDialog()) {
+      <div class="modal-backdrop" (click)="closeDeleteDialog()">
+        <div class="modal-content delete-modal" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h2 class="modal-title delete-title">Delete "{{ workspace().name }}"?</h2>
+            <button class="modal-close" (click)="closeDeleteDialog()" aria-label="Close dialog">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="modal-body">
+            <div class="delete-warning-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+              </svg>
+              <span>This will permanently delete:</span>
+            </div>
+
+            <ul class="delete-list">
+              <li>{{ formatNumber(workspace().wordsUsedThisMonth) }} words of translation history</li>
+              <li>All playbooks and their configurations</li>
+              <li>All translation decisions</li>
+              <li>{{ memberCount() }} team member associations</li>
+            </ul>
+
+            <p class="delete-notice">This action cannot be undone.</p>
+
+            <div class="delete-confirm-input">
+              <label class="delete-confirm-label">
+                Type <strong>{{ workspace().name }}</strong> to confirm:
+              </label>
+              <input
+                type="text"
+                class="delete-input"
+                [value]="deleteConfirmText()"
+                (input)="deleteConfirmText.set($any($event.target).value)"
+                placeholder="Type workspace name..."
+              />
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn-cancel" (click)="closeDeleteDialog()">Cancel</button>
+            <button
+              class="btn-delete-forever"
+              [disabled]="deleteConfirmText() !== workspace().name || isDeleting()"
+              (click)="deleteWorkspace()"
+            >
+              @if (isDeleting()) {
+                <svg class="spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2v4m0 12v4m-7-7H2m20 0h-3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1m0-12.8l-2.1 2.1m-8.6 8.6l-2.1 2.1"/>
+                </svg>
+                Deleting...
+              } @else {
+                Delete Forever
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    }

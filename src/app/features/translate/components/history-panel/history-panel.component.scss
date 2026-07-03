@@ -1,0 +1,296 @@
+/**
+ * History Panel Component Styles
+ *
+ * Slide-out panel for translation history with grouped entries.
+ */
+
+/* ==========================================================================
+   OVERLAY
+   ========================================================================== */
+
+.history-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 21, 18, 0.3);
+  z-index: 500;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ==========================================================================
+   PANEL
+   ========================================================================== */
+
+.history-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 380px;
+  max-width: 90vw;
+  height: 100vh;
+  background: var(--white);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: -4px 0 20px rgba(26, 21, 18, 0.1);
+  z-index: 501;
+  display: flex;
+  flex-direction: column;
+  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   HEADER
+   ========================================================================== */
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.history-header h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--charcoal);
+  margin: 0;
+}
+
+.history-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background: transparent;
+  border: none;
+  border-radius: 0.5rem;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.history-close:hover {
+  background: var(--warm-100);
+  color: var(--charcoal);
+}
+
+/* ==========================================================================
+   CONTENT
+   ========================================================================== */
+
+.history-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+
+/* ==========================================================================
+   EMPTY STATE
+   ========================================================================== */
+
+.history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-10);
+  text-align: center;
+  color: var(--muted);
+}
+
+.history-empty svg {
+  color: var(--warm-300);
+}
+
+.history-empty p {
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--charcoal);
+  margin: 0;
+}
+
+.history-empty span {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+}
+
+/* ==========================================================================
+   GROUPS
+   ========================================================================== */
+
+.history-group {
+  margin-bottom: var(--space-4);
+}
+
+.history-group-label {
+  font-family: var(--font-ui);
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: var(--space-2) var(--space-3);
+}
+
+/* ==========================================================================
+   ENTRY
+   ========================================================================== */
+
+.history-entry {
+  display: flex;
+  align-items: stretch;
+  background: var(--warm-50);
+  border-radius: 0.5rem;
+  margin-bottom: var(--space-2);
+  overflow: hidden;
+  transition: all 0.15s;
+}
+
+.history-entry:hover {
+  background: var(--warm-100);
+}
+
+.history-entry.pinned {
+  background: rgba(184, 115, 51, 0.08);
+  border-left: 2px solid var(--copper);
+}
+
+.history-entry-main {
+  flex: 1;
+  padding: var(--space-3);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.history-entry-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.history-lang-pair {
+  font-family: var(--font-ui);
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--copper);
+  padding: 0.125rem 0.375rem;
+  background: rgba(184, 115, 51, 0.1);
+  border-radius: 0.25rem;
+  letter-spacing: 0.05em;
+}
+
+.history-meta {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.history-preview {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--charcoal);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   ACTIONS
+   ========================================================================== */
+
+.history-entry-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: var(--space-2);
+  border-left: 1px solid var(--border-subtle);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.history-entry:hover .history-entry-actions {
+  opacity: 1;
+}
+
+.history-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: transparent;
+  border: none;
+  border-radius: 0.375rem;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.history-action-btn:hover {
+  background: var(--warm-200);
+  color: var(--charcoal);
+}
+
+.history-action-btn.active {
+  color: var(--copper);
+}
+
+.history-action-btn.active svg {
+  fill: var(--copper);
+}
+
+.history-action-btn.delete:hover {
+  background: var(--status-error-bg);
+  color: var(--status-error-light);
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+
+.history-footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.history-clear-btn {
+  width: 100%;
+  padding: var(--space-2) var(--space-4);
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: 0.5rem;
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.history-clear-btn:hover {
+  border-color: var(--status-error-light);
+  color: var(--status-error-light);
+  background: var(--status-error-bg);
+}

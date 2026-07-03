@@ -1,0 +1,505 @@
+/* ── Backdrop ─────────────────────────────────────────────── */
+.import-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(26, 21, 18, 0.4);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    animation: importFadeIn 0.2s var(--ease-out);
+}
+
+/* ── Modal ────────────────────────────────────────────────── */
+.import-modal {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    border-radius: 28px;
+    width: 92%;
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.7) inset,
+        0 36px 90px -46px rgba(31, 26, 20, 0.38);
+    backdrop-filter: blur(var(--glass-blur-md, 18px));
+    -webkit-backdrop-filter: blur(var(--glass-blur-md, 18px));
+    animation: importSlideUp 0.3s var(--ease-out);
+}
+
+/* ── Header ──────────────────────────────────────────────── */
+.import-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 26px 26px 24px;
+    border-bottom: 1px solid rgba(26, 21, 18, 0.08);
+    flex: 0 0 auto;
+}
+
+.import-heading {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 16px;
+}
+
+.import-heading-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 22px;
+    background: rgba(184, 115, 51, 0.1);
+    color: var(--copper, #B87333);
+}
+
+.import-heading-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.import-title {
+    margin: 0;
+    color: #30343a;
+    font-family: var(--font-display, 'DM Sans', sans-serif);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: 0;
+}
+
+.import-subtitle {
+    margin: 7px 0 0;
+    color: #6b7078;
+    font-size: var(--doc-control-font, 12px);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.import-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    border: 1px solid rgba(26, 21, 18, 0.09);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.72);
+    color: #1f232b;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(31, 26, 20, 0.06);
+    transition: background-color var(--duration-fast, 150ms) ease, border-color var(--duration-fast, 150ms) ease, transform var(--duration-fast, 150ms) ease;
+}
+
+.import-close svg {
+    width: 22px;
+    height: 22px;
+}
+
+.import-close:hover {
+    background: var(--white, #fff);
+    border-color: rgba(26, 21, 18, 0.16);
+    transform: translateY(-1px);
+}
+
+/* ── Content ─────────────────────────────────────────────── */
+.import-content {
+    padding: 24px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(1rem, 2vh, 1.35rem);
+    align-items: center;
+}
+
+/* ── Drop Zone ───────────────────────────────────────────── */
+.import-dropzone {
+    width: 100%;
+    display: flex;
+    min-height: clamp(11.5rem, 24vh, 15.25rem);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(184, 115, 51, 0.14);
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(184, 115, 51, 0.11), transparent 42%),
+        rgba(255, 255, 255, 0.54);
+    color: var(--copper, #B87333);
+    text-align: center;
+    cursor: pointer;
+    padding:40px 0px;
+    transition: border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.import-dropzone:hover {
+    border-color: rgba(184, 115, 51, 0.28);
+    background:
+        radial-gradient(circle at 50% 42%, rgba(184, 115, 51, 0.14), transparent 42%),
+        rgba(255, 255, 255, 0.72);
+}
+
+.import-dropzone--active {
+    border-color: rgba(184, 115, 51, 0.36);
+    background:
+        radial-gradient(circle at 50% 42%, rgba(184, 115, 51, 0.16), transparent 42%),
+        rgba(255, 255, 255, 0.78);
+    box-shadow: 0 0 0 3px rgba(184, 115, 51, 0.08);
+}
+
+.import-drop-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    height: 88px;
+    margin-bottom: 30px;
+    border-radius: 50%;
+    background: rgba(184, 115, 51, 0.1);
+    color: var(--copper, #B87333);
+    transition: color 0.2s;
+}
+
+.import-drop-icon svg {
+    width: 44px;
+    height: 44px;
+}
+
+.import-dropzone:hover .import-drop-icon,
+.import-dropzone--active .import-drop-icon {
+    color: var(--copper, #B87333);
+}
+
+.import-drop-title {
+    margin: 0;
+    color: #30343a;
+    font-family: var(--font-display, 'DM Sans', sans-serif);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.import-drop-formats {
+    margin: 12px 0 0;
+    color: #6b7078;
+    font-family: var(--font-ui);
+    font-size: var(--doc-control-font, 12px);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+/* ── File Selected ───────────────────────────────────────── */
+.import-file-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.import-file-list h3 {
+    margin: 0;
+    color: #30343a;
+    font-family: var(--font-display, 'DM Sans', sans-serif);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.18;
+}
+
+.import-file-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.4rem;
+    min-height: 130px;
+    padding: 1rem 1.35rem;
+    border: 1px solid rgba(26, 21, 18, 0.09);
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.62);
+    box-shadow: 0 16px 46px -38px rgba(31, 26, 20, 0.22);
+}
+
+.import-file-preview {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 5.2rem;
+    min-height: 5.2rem;
+    padding: 0.9rem 0.9rem 0.85rem;
+    border: 1px solid rgba(184, 115, 51, 0.16);
+    border-radius: 16px;
+    background: rgba(184, 115, 51, 0.05);
+    color: var(--copper, #B87333);
+}
+
+.import-file-badge {
+    align-self: flex-start;
+    margin-bottom: 0.55rem;
+    padding: 0.18rem 0.45rem;
+    border-radius: 7px;
+    background: var(--copper, #B87333);
+    color: #fff;
+    font-family: var(--font-ui);
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.import-file-line {
+    display: block;
+    width: 76%;
+    height: 1px;
+    margin-top: 0.34rem;
+    background: rgba(107, 112, 120, 0.16);
+}
+
+.import-file-line--short {
+    width: 45%;
+}
+
+.import-file-line--mid {
+    width: 58%;
+}
+
+.import-file-copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.import-file-name {
+    overflow: hidden;
+    color: #30343a;
+    font-family: var(--font-display, 'DM Sans', sans-serif);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.import-file-size {
+    color: #6b7078;
+    font-family: var(--font-ui);
+    font-size: var(--doc-control-font, 12px);
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.import-file-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: transparent;
+    color: #1f232b;
+    cursor: pointer;
+    border-radius: 14px;
+    transition: background-color var(--duration-fast, 150ms) ease, color var(--duration-fast, 150ms) ease;
+}
+
+.import-file-remove:hover {
+    background: rgba(184, 115, 51, 0.08);
+    color: var(--copper, #B87333);
+}
+
+.import-file-remove svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* ── Processing ──────────────────────────────────────────── */
+.import-processing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-8) 0;
+    animation: importPulse 2s ease-in-out infinite;
+}
+
+.import-spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid rgba(184, 115, 51, 0.2);
+    border-top-color: var(--copper);
+    border-radius: 50%;
+    animation: importSpin 0.6s linear infinite;
+}
+
+.import-processing-label {
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--copper);
+}
+
+.import-processing-hint {
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    color: var(--muted);
+    font-style: italic;
+}
+
+/* ── Success ─────────────────────────────────────────────── */
+.import-success {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-6) 0;
+}
+
+.import-success-icon {
+    color: var(--status-success);
+}
+
+.import-success-text {
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    color: var(--charcoal);
+    text-align: center;
+    line-height: 1.5;
+}
+
+/* ── Error ───────────────────────────────────────────────── */
+.import-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-6) 0;
+}
+
+.import-error-text {
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    color: var(--status-error);
+    text-align: center;
+    line-height: 1.5;
+}
+
+.import-retry-link {
+    border: none;
+    background: none;
+    font-family: var(--font-ui);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--copper);
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+}
+
+/* ── Footer ──────────────────────────────────────────────── */
+.import-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    padding: 18px 26px 22px;
+    border-top: 1px solid rgba(26, 21, 18, 0.08);
+}
+
+.import-cancel-btn,
+.import-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 9999px;
+    font-family: var(--font-ui);
+    font-size: var(--doc-control-font, var(--record-control-font));
+    line-height: 1;
+    cursor: pointer;
+    transition: all var(--duration-fast);
+}
+
+.import-cancel-btn {
+    border: 1px solid var(--glass-surface-border);
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    background: rgba(255, 255, 255, 0.72);
+    color: #6b7078;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.58) inset;
+    font-weight: 700;
+}
+
+.import-cancel-btn:hover {
+    color: #6b7078;
+    border-color: var(--glass-surface-border);
+    background: rgba(255, 255, 255, 0.72);
+}
+
+.import-primary-btn {
+    border: none;
+    background: linear-gradient(135deg, var(--copper, #B87333), var(--copper-500, #9A5F27));
+    color: #fff;
+    box-shadow: 0 12px 28px -18px rgba(154, 95, 39, 0.8);
+    font-weight: 800;
+}
+
+.import-primary-btn:hover:not(:disabled) {
+    box-shadow: 0 16px 32px -18px rgba(154, 95, 39, 0.9);
+}
+
+.import-primary-btn:disabled {
+    background: #dfbf9f;
+    color: #fff;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+/* ── Animations ──────────────────────────────────────────── */
+@keyframes importFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes importSlideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes importPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+@keyframes importSpin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .import-backdrop,
+    .import-modal,
+    .import-processing {
+        animation: none !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .import-file-card {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        padding: 1rem;
+    }
+
+    .import-file-remove {
+        justify-self: end;
+    }
+}

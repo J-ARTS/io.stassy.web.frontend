@@ -1,0 +1,122 @@
+@if (show) {
+  <div class="modal-backdrop" (click)="close()">
+    <div class="modal upload-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Upload Document</h2>
+        <button class="modal-close" (click)="close()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Step 1: Upload -->
+      @if (uploadStep() === 'upload') {
+        <div class="modal-body">
+          <!-- Hidden File Input -->
+          <input
+            type="file"
+            #modalFileInput
+            accept=".txt,.docx,.pdf,.pptx"
+            (change)="onFileSelect($event)"
+            style="display: none"
+          />
+
+          <div
+            class="upload-dropzone"
+            [class.dragging]="isDraggingFile()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onFileDrop($event)"
+            (click)="modalFileInput.click()">
+            <div class="dropzone-content">
+              <div class="dropzone-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <p class="dropzone-title">Drop your file here</p>
+              <p class="dropzone-subtitle">or click to browse</p>
+              <button class="btn-secondary" (click)="$event.stopPropagation(); modalFileInput.click()">
+                Choose File
+              </button>
+            </div>
+          </div>
+
+          <div class="upload-formats">
+            <span class="format-label">Supported formats:</span>
+            <div class="format-badges">
+              <span class="format-badge">.txt</span>
+              <span class="format-badge">.docx</span>
+              <span class="format-badge">.pdf</span>
+              <span class="format-badge">.pptx</span>
+            </div>
+            <span class="format-limit">Max 5MB</span>
+          </div>
+        </div>
+      }
+
+      <!-- Step 2: Preview -->
+      @if (uploadStep() === 'preview') {
+        <div class="modal-body">
+          <div class="file-preview">
+            <div class="file-icon">
+              <app-file-icon [extension]="getFileExtension(uploadedFile()?.name || '')" [size]="32"></app-file-icon>
+            </div>
+            <div class="file-info">
+              <span class="file-name">{{ uploadedFile()?.name }}</span>
+              <span class="file-meta">{{ formatFileSize(uploadedFile()?.size || 0) }} • {{ getFileExtension(uploadedFile()?.name || '').toUpperCase() }}</span>
+            </div>
+            <button class="file-change" (click)="resetUpload()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="preview-text">
+            <span class="preview-label">Preview (first 500 characters)</span>
+            <div class="preview-content">{{ getTextPreview() }}</div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-secondary" (click)="resetUpload()">Choose Different File</button>
+          <button class="btn-primary" (click)="confirmUpload()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12l5 5L20 7"/>
+            </svg>
+            Use This Content
+          </button>
+        </div>
+      }
+
+      <!-- Step 3: Processing -->
+      @if (uploadStep() === 'processing') {
+        <div class="modal-body processing-body">
+          <div class="processing-spinner"></div>
+          <p class="processing-text">Extracting text from document...</p>
+          <p class="processing-file">{{ uploadedFile()?.name }}</p>
+        </div>
+      }
+
+      <!-- Error State -->
+      @if (uploadStep() === 'error') {
+        <div class="modal-body error-body">
+          <div class="error-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </div>
+          <p class="error-title">Unable to process file</p>
+          <p class="error-message">{{ uploadError() }}</p>
+          <button class="btn-secondary" (click)="resetUpload()">Try Another File</button>
+        </div>
+      }
+    </div>
+  </div>
+}

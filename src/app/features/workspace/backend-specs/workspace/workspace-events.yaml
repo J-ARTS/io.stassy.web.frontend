@@ -1,0 +1,687 @@
+asyncapi: 2.6.0
+info:
+  title: STASSY Workspace Service Events
+  version: 1.0.0
+  description: |
+    AsyncAPI specification for Kafka events produced by the Workspace Service.
+
+    ## Topics
+    - `stassy.workspace.members.v1` - Member lifecycle events
+    - `stassy.workspace.activities.v1` - Activity feed events
+    - `stassy.workspace.usage.v1` - Usage tracking events
+
+servers:
+  production:
+    url: kafka.stassy.svc.cluster.local:9092
+    protocol: kafka
+    description: Production Kafka cluster
+  staging:
+    url: kafka-staging.stassy.svc.cluster.local:9092
+    protocol: kafka
+    description: Staging Kafka cluster
+
+channels:
+  # ==========================================================================
+  # MEMBER EVENTS
+  # ==========================================================================
+  stassy.workspace.members.v1:
+    description: Member lifecycle events for workspace team management
+    publish:
+      operationId: publishMemberEvent
+      summary: Publish member lifecycle events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/MemberInvited'
+          - $ref: '#/components/messages/MemberJoined'
+          - $ref: '#/components/messages/MemberRemoved'
+          - $ref: '#/components/messages/MemberRoleChanged'
+          - $ref: '#/components/messages/ReviewerStatusChanged'
+          - $ref: '#/components/messages/PlaybookAssigned'
+          - $ref: '#/components/messages/PlaybookUnassigned'
+          - $ref: '#/components/messages/LanguagePairAssigned'
+          - $ref: '#/components/messages/LanguagePairUnassigned'
+    bindings:
+      kafka:
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          retention.ms: 2592000000  # 30 days
+          cleanup.policy: delete
+
+  # ==========================================================================
+  # ACTIVITY EVENTS
+  # ==========================================================================
+  stassy.workspace.activities.v1:
+    description: Activity feed events for audit trail and notifications
+    publish:
+      operationId: publishActivityEvent
+      summary: Publish activity logged events
+      message:
+        $ref: '#/components/messages/ActivityLogged'
+    bindings:
+      kafka:
+        partitions: 12
+        replicas: 3
+        topicConfiguration:
+          retention.ms: 7776000000  # 90 days
+          cleanup.policy: delete
+
+  # ==========================================================================
+  # USAGE EVENTS
+  # ==========================================================================
+  stassy.workspace.usage.v1:
+    description: Usage tracking events for billing and analytics
+    publish:
+      operationId: publishUsageEvent
+      summary: Publish usage tracking events
+      message:
+        oneOf:
+          - $ref: '#/components/messages/WordsConsumed'
+          - $ref: '#/components/messages/BillingPeriodReset'
+    bindings:
+      kafka:
+        partitions: 6
+        replicas: 3
+        topicConfiguration:
+          retention.ms: 2592000000  # 30 days
+          cleanup.policy: delete
+
+components:
+  # ==========================================================================
+  # MESSAGES
+  # ==========================================================================
+  messages:
+    # ------------------------------------------------------------------------
+    # Member Messages
+    # ------------------------------------------------------------------------
+    MemberInvited:
+      name: MemberInvited
+      title: Member Invited
+      summary: A new member has been invited to the workspace
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/MemberInvitedEvent'
+      examples:
+        - name: Basic invitation
+          payload:
+            eventId: "evt_01HQGXK5V7Y8Z9ABC123"
+            eventType: "MemberInvited"
+            eventVersion: "1.0"
+            timestamp: "2024-01-15T10:30:00.000Z"
+            source: "workspace-service"
+            correlationId: "req_xyz789"
+            data:
+              memberId: "mem_abc123"
+              workspaceId: "ws_def456"
+              email: "anna@example.com"
+              name: null
+              role: "member"
+              canReview: false
+              invitedByUserId: "usr_owner123"
+              invitedByName: "John Smith"
+            metadata:
+              userId: "usr_owner123"
+              workspaceId: "ws_def456"
+
+    MemberJoined:
+      name: MemberJoined
+      title: Member Joined
+      summary: A member has accepted the invitation and joined the workspace
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/MemberJoinedEvent'
+
+    MemberRemoved:
+      name: MemberRemoved
+      title: Member Removed
+      summary: A member has been removed from the workspace
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/MemberRemovedEvent'
+
+    MemberRoleChanged:
+      name: MemberRoleChanged
+      title: Member Role Changed
+      summary: A member's role has been updated
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/MemberRoleChangedEvent'
+
+    ReviewerStatusChanged:
+      name: ReviewerStatusChanged
+      title: Reviewer Status Changed
+      summary: A member's reviewer status has been toggled
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ReviewerStatusChangedEvent'
+
+    PlaybookAssigned:
+      name: PlaybookAssigned
+      title: Playbook Assigned
+      summary: A playbook has been assigned to a reviewer
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PlaybookAssignedEvent'
+
+    PlaybookUnassigned:
+      name: PlaybookUnassigned
+      title: Playbook Unassigned
+      summary: A playbook has been removed from a reviewer
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/PlaybookUnassignedEvent'
+
+    LanguagePairAssigned:
+      name: LanguagePairAssigned
+      title: Language Pair Assigned
+      summary: A language pair has been assigned to a reviewer
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/LanguagePairAssignedEvent'
+
+    LanguagePairUnassigned:
+      name: LanguagePairUnassigned
+      title: Language Pair Unassigned
+      summary: A language pair has been removed from a reviewer
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/LanguagePairUnassignedEvent'
+
+    # ------------------------------------------------------------------------
+    # Activity Messages
+    # ------------------------------------------------------------------------
+    ActivityLogged:
+      name: ActivityLogged
+      title: Activity Logged
+      summary: An activity has been logged to the workspace feed
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ActivityLoggedEvent'
+
+    # ------------------------------------------------------------------------
+    # Usage Messages
+    # ------------------------------------------------------------------------
+    WordsConsumed:
+      name: WordsConsumed
+      title: Words Consumed
+      summary: Words have been consumed by a translation
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/WordsConsumedEvent'
+
+    BillingPeriodReset:
+      name: BillingPeriodReset
+      title: Billing Period Reset
+      summary: Monthly billing counters have been reset
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/BillingPeriodResetEvent'
+
+  # ==========================================================================
+  # SCHEMAS
+  # ==========================================================================
+  schemas:
+    # ------------------------------------------------------------------------
+    # Event Envelope
+    # ------------------------------------------------------------------------
+    EventEnvelope:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - eventVersion
+        - timestamp
+        - source
+        - data
+      properties:
+        eventId:
+          type: string
+          description: Unique event identifier (ULID)
+          example: "evt_01HQGXK5V7Y8Z9ABC123"
+        eventType:
+          type: string
+          description: Event type name
+          example: "MemberInvited"
+        eventVersion:
+          type: string
+          description: Schema version
+          example: "1.0"
+        timestamp:
+          type: string
+          format: date-time
+          description: Event timestamp (ISO 8601)
+          example: "2024-01-15T10:30:00.000Z"
+        source:
+          type: string
+          description: Producing service name
+          example: "workspace-service"
+        correlationId:
+          type: string
+          description: Request ID that triggered this event
+          example: "req_xyz789"
+        causationId:
+          type: string
+          description: ID of the event that caused this event
+        metadata:
+          $ref: '#/components/schemas/EventMetadata'
+
+    EventMetadata:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: ID of the user who triggered the event
+        workspaceId:
+          type: string
+          description: ID of the affected workspace
+        traceId:
+          type: string
+          description: Distributed tracing ID
+
+    # ------------------------------------------------------------------------
+    # Member Event Payloads
+    # ------------------------------------------------------------------------
+    MemberInvitedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - memberId
+                - workspaceId
+                - email
+                - role
+                - invitedByUserId
+                - invitedByName
+              properties:
+                memberId:
+                  type: string
+                  description: ID of the new member
+                workspaceId:
+                  type: string
+                  description: ID of the workspace
+                email:
+                  type: string
+                  format: email
+                  description: Email address of the invitee
+                name:
+                  type: string
+                  nullable: true
+                  description: Name (if known)
+                role:
+                  type: string
+                  enum: [admin, member]
+                  description: Assigned role
+                canReview:
+                  type: boolean
+                  description: Whether invited as reviewer
+                invitedByUserId:
+                  type: string
+                  description: User ID of the inviter
+                invitedByName:
+                  type: string
+                  description: Name of the inviter
+
+    MemberJoinedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - memberId
+                - workspaceId
+                - userId
+                - email
+                - name
+                - role
+              properties:
+                memberId:
+                  type: string
+                workspaceId:
+                  type: string
+                userId:
+                  type: string
+                  description: User ID of the joined member
+                email:
+                  type: string
+                  format: email
+                name:
+                  type: string
+                role:
+                  type: string
+                  enum: [admin, member]
+                joinedAt:
+                  type: string
+                  format: date-time
+
+    MemberRemovedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - memberId
+                - workspaceId
+                - email
+                - removedByUserId
+                - removedByName
+              properties:
+                memberId:
+                  type: string
+                workspaceId:
+                  type: string
+                userId:
+                  type: string
+                  nullable: true
+                email:
+                  type: string
+                  format: email
+                name:
+                  type: string
+                  nullable: true
+                removedByUserId:
+                  type: string
+                removedByName:
+                  type: string
+                reason:
+                  type: string
+                  nullable: true
+
+    MemberRoleChangedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - memberId
+                - workspaceId
+                - previousRole
+                - newRole
+                - changedByUserId
+                - changedByName
+              properties:
+                memberId:
+                  type: string
+                workspaceId:
+                  type: string
+                userId:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                name:
+                  type: string
+                previousRole:
+                  type: string
+                  enum: [admin, member]
+                newRole:
+                  type: string
+                  enum: [admin, member]
+                changedByUserId:
+                  type: string
+                changedByName:
+                  type: string
+
+    ReviewerStatusChangedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - memberId
+                - workspaceId
+                - canReview
+                - changedByUserId
+              properties:
+                memberId:
+                  type: string
+                workspaceId:
+                  type: string
+                userId:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                name:
+                  type: string
+                canReview:
+                  type: boolean
+                  description: New reviewer status
+                changedByUserId:
+                  type: string
+                changedByName:
+                  type: string
+
+    PlaybookAssignedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - memberId
+                - workspaceId
+                - playbookKey
+              properties:
+                memberId:
+                  type: string
+                workspaceId:
+                  type: string
+                playbookKey:
+                  type: string
+                playbookName:
+                  type: string
+                assignedByUserId:
+                  type: string
+                assignedByName:
+                  type: string
+
+    PlaybookUnassignedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - memberId
+                - workspaceId
+                - playbookKey
+              properties:
+                memberId:
+                  type: string
+                workspaceId:
+                  type: string
+                playbookKey:
+                  type: string
+                unassignedByUserId:
+                  type: string
+                unassignedByName:
+                  type: string
+
+    LanguagePairAssignedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - memberId
+                - workspaceId
+                - sourceLanguage
+                - targetLanguage
+              properties:
+                memberId:
+                  type: string
+                workspaceId:
+                  type: string
+                sourceLanguage:
+                  type: string
+                  description: ISO 639-1 code
+                  example: "EN"
+                targetLanguage:
+                  type: string
+                  description: ISO 639-1 code
+                  example: "DE"
+                assignedByUserId:
+                  type: string
+                assignedByName:
+                  type: string
+
+    LanguagePairUnassignedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - memberId
+                - workspaceId
+                - sourceLanguage
+                - targetLanguage
+              properties:
+                memberId:
+                  type: string
+                workspaceId:
+                  type: string
+                sourceLanguage:
+                  type: string
+                targetLanguage:
+                  type: string
+                unassignedByUserId:
+                  type: string
+                unassignedByName:
+                  type: string
+
+    # ------------------------------------------------------------------------
+    # Activity Event Payloads
+    # ------------------------------------------------------------------------
+    ActivityLoggedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - activityId
+                - workspaceId
+                - activityType
+                - actorUserId
+                - actorName
+                - actorInitials
+                - activityMetadata
+              properties:
+                activityId:
+                  type: string
+                workspaceId:
+                  type: string
+                activityType:
+                  type: string
+                  enum:
+                    - translation_completed
+                    - translation_approved
+                    - translation_rejected
+                    - memory_created
+                    - memory_learned
+                    - memory_updated
+                    - import_batch_completed
+                    - playbook_created
+                    - playbook_version_created
+                    - member_invited
+                    - member_joined
+                    - member_removed
+                    - member_role_changed
+                    - member_reviewer_changed
+                actorUserId:
+                  type: string
+                actorName:
+                  type: string
+                actorInitials:
+                  type: string
+                activityMetadata:
+                  type: object
+                  description: Activity-type-specific metadata
+
+    # ------------------------------------------------------------------------
+    # Usage Event Payloads
+    # ------------------------------------------------------------------------
+    WordsConsumedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - workspaceId
+                - wordCount
+                - userId
+              properties:
+                workspaceId:
+                  type: string
+                wordCount:
+                  type: integer
+                  minimum: 1
+                  description: Number of words consumed
+                userId:
+                  type: string
+                  description: User who performed the translation
+                translationId:
+                  type: string
+                  nullable: true
+                  description: Associated translation ID
+                playbookKey:
+                  type: string
+                  nullable: true
+                  description: Playbook used for translation
+                sourceLanguage:
+                  type: string
+                targetLanguage:
+                  type: string
+
+    BillingPeriodResetEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required:
+                - workspaceId
+                - previousWordsUsed
+                - periodStart
+                - periodEnd
+              properties:
+                workspaceId:
+                  type: string
+                previousWordsUsed:
+                  type: integer
+                  description: Words used in the previous period
+                wordLimit:
+                  type: integer
+                  description: Word limit for the new period
+                periodStart:
+                  type: string
+                  format: date
+                  description: Start of new billing period
+                periodEnd:
+                  type: string
+                  format: date
+                  description: End of new billing period
+                plan:
+                  type: string
+                  enum: [free, pro, enterprise]
